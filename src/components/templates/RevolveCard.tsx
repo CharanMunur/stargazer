@@ -2,29 +2,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from 're
 import { motion } from 'framer-motion';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '../../data/sampleStargazers.json';
+import { AnimatedNumber } from './AnimatedNumber';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-function AnimatedNumber({ value, animated = true }: { value: number; animated?: boolean }) {
-  const [displayValue, setDisplayValue] = useState(animated ? 0 : value);
-
-  useEffect(() => {
-    if (!animated) { setDisplayValue(value); return; }
-    let startTime: number | null = null;
-    const duration = 1400;
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(value * ease));
-      if (progress < 1) requestAnimationFrame(step);
-    };
-    const id = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(id);
-  }, [value, animated]);
-
-  return <>{displayValue.toLocaleString()}</>;
-}
 
 const YellowStar: React.FC<{ size?: number }> = ({ size = 48 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24"

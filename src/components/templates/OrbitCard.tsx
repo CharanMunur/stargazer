@@ -269,20 +269,25 @@ export const OrbitCard: React.FC<TemplateCardProps> = ({
           />
         </div>
 
-        {/* 3. Bottom-Right Star Count: "N stars" in Primary Coral Accent (#E87443) */}
-        <div className="absolute right-[140px] bottom-[80px] flex items-baseline gap-[12px] z-20">
-          <span
-            className="text-[130px] font-bold leading-none tracking-tight"
-            style={{ color: primaryAccent }}
-          >
-            {curStars.toLocaleString()}
-          </span>
-          <span
-            className="text-[90px] font-normal leading-none tracking-normal"
-            style={{ color: labelColor }}
-          >
-            stars
-          </span>
+        {/* 3. Bottom-Right Star Count: ★ "N stars" in Primary Coral Accent (#E87443) */}
+        <div className="absolute right-[140px] bottom-[80px] flex items-center gap-[18px] z-20">
+          <div className="shrink-0 -mt-[4px]">
+            <YellowStar size={88} />
+          </div>
+          <div className="flex items-baseline gap-[12px]">
+            <span
+              className="text-[130px] font-bold leading-none tracking-tight"
+              style={{ color: primaryAccent }}
+            >
+              {curStars.toLocaleString()}
+            </span>
+            <span
+              className="text-[90px] font-normal leading-none tracking-normal"
+              style={{ color: labelColor }}
+            >
+              stars
+            </span>
+          </div>
         </div>
       </div>
     </div>

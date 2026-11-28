@@ -3,37 +3,9 @@ import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '@/data/sampleStargazers.json';
+import { AnimatedNumber } from './AnimatedNumber';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-function AnimatedNumber({ value, animated }: { value: number; animated: boolean }) {
-  const [displayValue, setDisplayValue] = useState(animated ? 0 : value);
-
-  useEffect(() => {
-    if (!animated) {
-      setDisplayValue(value);
-      return;
-    }
-    let startTime: number | null = null;
-    const duration = 1200;
-
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(value * ease));
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      }
-    };
-
-    const animId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animId);
-  }, [value, animated]);
-
-  return <>{displayValue.toLocaleString()}</>;
-}
 
 export const SpotlightCard: React.FC<TemplateCardProps> = ({
   data,
@@ -118,7 +90,7 @@ export const SpotlightCard: React.FC<TemplateCardProps> = ({
           >
             <Star className="w-20 h-20 fill-amber-400 text-amber-400 stroke-amber-400 shrink-0" />
             <span className="text-[120px] font-bold tracking-tight leading-none" style={{ color: titleColor }}>
-              <AnimatedNumber value={data.stars} animated={animated} />
+              <AnimatedNumber value={data.stars} animated={animated} duration={1200} />
             </span>
             <span className="text-[44px] font-medium self-end mb-3 tracking-wide" style={{ color: subTextColor }}>
               stargazers

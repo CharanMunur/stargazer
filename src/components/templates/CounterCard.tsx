@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { LaurelLeaf } from './LaurelLeaf';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '../../data/sampleStargazers.json';
+import { AnimatedNumber } from './AnimatedNumber';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -16,35 +17,6 @@ const ringColors = [
   '#facc15', // yellow
   '#2dd4bf', // teal
 ];
-
-function AnimatedNumber({ value, animated = true }: { value: number; animated?: boolean }) {
-  const [displayValue, setDisplayValue] = useState(animated ? 0 : value);
-
-  useEffect(() => {
-    if (!animated) {
-      setDisplayValue(value);
-      return;
-    }
-    let startTime: number | null = null;
-    const duration = 1400;
-
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(value * ease));
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      }
-    };
-
-    const animId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animId);
-  }, [value, animated]);
-
-  return <>{displayValue.toLocaleString()}</>;
-}
 
 export const MilestoneCard: React.FC<TemplateCardProps> = ({
   data,

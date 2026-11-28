@@ -3,37 +3,9 @@ import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '../../data/sampleStargazers.json';
+import { AnimatedNumber } from './AnimatedNumber';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-function AnimatedNumber({ value, animated = true }: { value: number; animated?: boolean }) {
-  const [displayValue, setDisplayValue] = useState(animated ? 0 : value);
-
-  useEffect(() => {
-    if (!animated) {
-      setDisplayValue(value);
-      return;
-    }
-    let startTime: number | null = null;
-    const duration = 1200;
-
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(value * ease));
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      }
-    };
-
-    const animId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animId);
-  }, [value, animated]);
-
-  return <>{displayValue.toLocaleString()}</>;
-}
 
 // Deterministic PRNG seeded by repository name
 function createRng(seedString: string) {
@@ -283,7 +255,7 @@ export const ConstellationCard: React.FC<TemplateCardProps> = ({
                 className="text-[64px] font-bold tracking-tight flex items-baseline gap-3"
                 style={{ color: subTextColor }}
               >
-                <AnimatedNumber value={data.stars} animated={animated} />
+                <AnimatedNumber value={data.stars} animated={animated} duration={2200} />
                 <span
                   className="text-[44px] font-medium"
                   style={{ color: isDark ? 'rgba(245, 237, 231, 0.65)' : 'rgba(5, 5, 5, 0.55)' }}

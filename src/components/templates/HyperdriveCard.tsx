@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from 're
 import { motion } from 'framer-motion';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '@/data/sampleStargazers.json';
+import { AnimatedNumber } from './AnimatedNumber';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -20,35 +21,6 @@ const YellowStar: React.FC<{ size?: number }> = ({ size = 76 }) => (
     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
   </svg>
 );
-
-function AnimatedNumber({ value, animated = true }: { value: number; animated?: boolean }) {
-  const [displayValue, setDisplayValue] = useState(animated ? 0 : value);
-
-  useEffect(() => {
-    if (!animated) {
-      setDisplayValue(value);
-      return;
-    }
-    let startTime: number | null = null;
-    const duration = 1200;
-
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(value * ease));
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      }
-    };
-
-    const animId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animId);
-  }, [value, animated]);
-
-  return <>{displayValue.toLocaleString()}</>;
-}
 
 interface PrecomputedAvatarItem {
   baseAngle: number;
@@ -540,7 +512,7 @@ export const HyperdriveCard: React.FC<TemplateCardProps> = ({
                   lineHeight: 1,
                 }}
               >
-                <AnimatedNumber value={data.stars} animated={animated} />
+                <AnimatedNumber value={data.stars} animated={animated} duration={2200} />
               </span>
               <span
                 style={{

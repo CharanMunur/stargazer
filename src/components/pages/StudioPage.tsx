@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, RefreshCw, RotateCcw, Sun, Moon } from '@/components/ui/reicon';
+import { Check, Download, RefreshCw, RotateCcw, Sun, Moon } from '@/components/ui/reicon';
 import {
   MilestoneCard,
   InfinityCard,
@@ -39,11 +39,28 @@ export default function StudioPage() {
   const userCustomizedTheme = useRef(false);
 
   const [repoData, setRepoData] = useState<TemplateData>(initialSampleData);
+  const [hasFetchedRepository, setHasFetchedRepository] = useState(false);
   const [stargazerOrder, setStargazerOrder] = useState<'latest' | 'earliest'>('latest');
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<{ percent: number; text: string } | null>(null);
+  const [downloaded, setDownloaded] = useState(false);
+  const downloadedTimeoutRef = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const clearDownloadedTimeout = () => {
+    if (downloadedTimeoutRef.current !== null) {
+      window.clearTimeout(downloadedTimeoutRef.current);
+      downloadedTimeoutRef.current = null;
+    }
+  };
+
+  useEffect(() => clearDownloadedTimeout, []);
+
+  useEffect(() => {
+    clearDownloadedTimeout();
+    setDownloaded(false);
+  }, [template, format, theme]);
 
   // Synchronize initial theme with html class, but respect user manual selection and ignore scroll class mutations
   useEffect(() => {
@@ -222,6 +239,7 @@ export default function StudioPage() {
         ownerAvatarUrl: repoInfo.owner?.avatar_url || '',
         stargazers: fetchedAvatars,
       });
+      setHasFetchedRepository(true);
     } catch (err: any) {
       setError(err.message || 'Failed to fetch repository data.');
     } finally {
@@ -247,9 +265,20 @@ export default function StudioPage() {
     fetchGitHubData(repo, token, stargazerOrder);
   };
 
+  const markDownloaded = () => {
+    clearDownloadedTimeout();
+    setDownloaded(true);
+    downloadedTimeoutRef.current = window.setTimeout(() => {
+      setDownloaded(false);
+      downloadedTimeoutRef.current = null;
+    }, 2000);
+  };
+
   const handleExport = async () => {
     if (!cardContainerRef.current) return;
     setError(null);
+    clearDownloadedTimeout();
+    setDownloaded(false);
     setExporting(true);
 
     const safeFilename = `${(repoData.repo || 'stargazer')}-${template}-${theme}`;
@@ -271,6 +300,7 @@ export default function StudioPage() {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        markDownloaded();
       } else {
         const { blob, filename } = await exportTemplateToVideo({
           template,
@@ -292,11 +322,12 @@ export default function StudioPage() {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        markDownloaded();
 
         setTimeout(() => URL.revokeObjectURL(url), 15000);
       }
-    } catch (err: any) {
-      setError(`Export failed: ${err.message || err}`);
+    } catch {
+      setError('Download failed. Try again, or choose another template or format.');
     } finally {
       setExporting(false);
       setExportProgress(null);
@@ -305,30 +336,12 @@ export default function StudioPage() {
 
   const currentMeta = templatesData.find((t) => t.id === template) || templatesData[0];
   const otherTemplates = templatesData.filter((t) => t.id !== template);
-  const renderDownloadButton = (placementClass: string) => (
-    <button
-      type="button"
-      disabled={exporting || loading}
-      onClick={handleExport}
-      className={`w-full h-12 py-3 px-6 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm sm:text-base items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 transition-all shadow-2xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 ${placementClass}`}
-    >
-      {exporting ? (
-        <>
-          <RefreshCw className="mr-2 h-4.5 w-4.5 animate-spin shrink-0" />
-          <span>
-            {exportProgress
-              ? `${exportProgress.text} (${exportProgress.percent}%)`
-              : 'Exporting...'}
-          </span>
-        </>
-      ) : (
-        <>
-          <Download className="mr-2 h-4.5 w-4.5 shrink-0" />
-          <span>Download {format.toUpperCase()}</span>
-        </>
-      )}
-    </button>
-  );
+  const previewRepository = `${repoData.owner}/${repoData.repo}`;
+  const previewStatus = !hasFetchedRepository
+    ? 'Sample preview · fetch a repository to load its data.'
+    : repo.trim().toLowerCase() === previewRepository.toLowerCase()
+      ? `Showing GitHub data for ${previewRepository}.`
+      : `Preview still shows ${previewRepository}. Fetch again to update it.`;
 
   return (
     <div className="w-full max-w-6xl mx-auto px-6 py-8 space-y-8">
@@ -366,21 +379,11 @@ export default function StudioPage() {
 
       {/* Main Section: Template Canvas on Left, Controls on Right - Top & Bottom Aligned */}
       <FadeIn delay={0.1} yOffset={15} duration={0.45} className="w-full">
-        <div className="flex flex-col xl:flex-row xl:items-stretch gap-6 lg:gap-8">
-        {/* Left Column: Preview and desktop download action */}
-        <div className="flex-1 w-full min-w-0 flex flex-col justify-between gap-3.5">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto]">
+        {/* Preview */}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           {/* Central Canvas Stage */}
           <div className="w-full aspect-[16/9] rounded-2xl border border-border bg-card shadow-xs overflow-hidden relative flex items-center justify-center">
-            {/* Subtle grid texture background */}
-            <div
-              className="absolute inset-0 pointer-events-none opacity-40"
-              style={{
-                backgroundImage:
-                  'linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px)',
-                backgroundSize: '20px 20px',
-              }}
-            />
-
             {/* Live Canvas */}
             <div ref={cardContainerRef} key={`preview-${previewReplayKey}`} className="w-full aspect-[16/9] relative z-10">
               {template === 'milestone' && (
@@ -459,24 +462,24 @@ export default function StudioPage() {
               <RotateCcw className="h-4 w-4" />
             </button>
           </div>
-
-          {renderDownloadButton('hidden xl:flex')}
         </div>
 
-        {/* Right Column: Controls and Download Action */}
-        <div className="w-full xl:w-80 shrink-0 flex flex-col justify-between gap-4">
+        {/* Settings */}
+        <div className="min-w-0 flex flex-col gap-5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           {/* Repo & Required PAT Form */}
           <form onSubmit={handleFetchSubmit} className="space-y-3.5">
             {/* Repo Input */}
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground block">
+              <label htmlFor="repository-input" className="text-sm font-medium text-foreground block">
                 Repository
               </label>
               <input
+                id="repository-input"
                 type="text"
                 value={repo}
                 onChange={(e) => setRepo(e.target.value)}
                 required
+                placeholder="owner/repo"
                 className="w-full h-11 bg-muted/40 hover:bg-muted/60 border border-border hover:border-border/80 focus:border-ring rounded-full px-4.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
               />
             </div>
@@ -484,21 +487,25 @@ export default function StudioPage() {
             {/* Required GitHub PAT Token */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-foreground block">
+                <label htmlFor="github-pat-input" className="text-sm font-medium text-foreground block">
                   GitHub PAT <span className="text-xs text-muted-foreground font-normal">(required)</span>
                 </label>
                 <a
                   href="/how-to"
+                  target="_blank"
+                  rel="noreferrer"
                   className="text-xs text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline"
                 >
                   How to generate?
                 </a>
               </div>
               <input
+                id="github-pat-input"
                 type="password"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 required
+                autoComplete="off"
                 className="w-full h-11 bg-muted/40 hover:bg-muted/60 border border-border hover:border-border/80 focus:border-ring rounded-full px-4.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
               />
             </div>
@@ -591,14 +598,42 @@ export default function StudioPage() {
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+              <div role="alert" className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs leading-5">
                 {error}
               </div>
             )}
           </div>
+        </div>
 
-          {renderDownloadButton('flex xl:hidden')}
-
+        {/* Single primary download action: after settings on mobile, below preview on desktop. */}
+        <div className="lg:col-start-1 lg:row-start-2">
+          <button
+            type="button"
+            disabled={exporting || loading}
+            onClick={handleExport}
+            className="flex w-full h-12 py-3 px-6 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm sm:text-base items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 transition-all shadow-2xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {exporting ? (
+              <>
+                <RefreshCw className="h-4.5 w-4.5 animate-spin shrink-0" />
+                <span>
+                  {exportProgress
+                    ? `${exportProgress.text} (${exportProgress.percent}%)`
+                    : 'Exporting...'}
+                </span>
+              </>
+            ) : downloaded ? (
+              <>
+                <Check className="h-4.5 w-4.5 shrink-0" />
+                <span>Downloaded</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-4.5 w-4.5 shrink-0" />
+                <span>Download {format.toUpperCase()}</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
       </FadeIn>

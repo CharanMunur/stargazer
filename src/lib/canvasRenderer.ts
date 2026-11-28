@@ -1,6 +1,11 @@
 import type { TemplateData } from '../components/templates/types';
 import sampleStargazers from '../data/sampleStargazers.json';
 import { LAUREL_LEAF_PATHS } from './laurelPaths';
+import {
+  INFINITY_COUNT_DURATION_MS,
+  easeOutCount,
+  getInfinityScrollOffset,
+} from './countEasing';
 
 export type TemplateType =
   | 'spotlight'
@@ -457,7 +462,7 @@ function renderCounter(
   const easeCount = easeOut(tCount);
   const countYOffset = 15 * (1 - easeCount);
 
-  const numEase = easeOut(Math.min(1.0, tSec / 1.40));
+  const numEase = easeOutCount(Math.min(1.0, tSec / 1.40));
   const curStars = Math.round(data.stars * numEase);
   const curForks = Math.round(data.forks * numEase);
   const curDays = Math.round(data.days * numEase);
@@ -610,8 +615,7 @@ function renderTicker(
   const baseAvatarRadius = 80;
   const pitch = 220;
   const totalWidth = count * pitch;
-  const marqueeDur = Math.max(6, count * 0.8);
-  const scrollOffset = ((tSec / marqueeDur) * totalWidth) % totalWidth;
+  const scrollOffset = getInfinityScrollOffset(tSec, totalWidth);
 
   // Center Y for avatar = 392, star center Y = 513
   const avatarCenterY = 392;
@@ -643,8 +647,8 @@ function renderTicker(
   ctx.fillRect(width - fadeW, 280, fadeW, 280);
 
   // Bottom-Right Star Count matching TickerCard.tsx:
-  // right-[140px] bottom-[80px], 130px bold + 90px normal
-  const easeCount = easeOut(Math.min(1.0, tSec / 1.20));
+  // right-[140px] bottom-[80px], 88px star + 130px bold + 90px normal
+  const easeCount = easeOutCount(Math.min(1.0, tSec / (INFINITY_COUNT_DURATION_MS / 1000)));
   const curStars = Math.round(data.stars * easeCount);
   const numStr = curStars.toLocaleString();
 
@@ -653,21 +657,26 @@ function renderTicker(
   const wNum = ctx.measureText(numStr).width;
 
   ctx.font = `400 90px 'DM Sans', sans-serif`;
-  const wLabel = ctx.measureText(' stars').width;
+  const wLabel = ctx.measureText('stars').width;
 
-  const totalW = wNum + wLabel;
+  const starSz = 88;
+  const starGap = 18;
+  const labelGap = 10;
+  const totalW = starSz + starGap + wNum + labelGap + wLabel;
   const startX = width - 140 - totalW;
   const baselineY = 800;
+
+  drawStar(ctx, startX + starSz / 2, baselineY - 46, starSz / 2, '#FACC15', '#EAB308');
 
   ctx.font = `bold 130px 'DM Sans', sans-serif`;
   ctx.fillStyle = isDark ? '#F5EDE7' : '#000000';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(numStr, startX, baselineY);
+  ctx.fillText(numStr, startX + starSz + starGap, baselineY);
 
   ctx.font = `400 90px 'DM Sans', sans-serif`;
   ctx.fillStyle = isDark ? '#B8AAA3' : '#000000';
-  ctx.fillText(' stars', startX + wNum, baselineY);
+  ctx.fillText('stars', startX + starSz + starGap + wNum + labelGap, baselineY);
   ctx.restore();
 }
 
@@ -834,7 +843,7 @@ function renderOrbit(
   ctx.fillStyle = rightGrad;
   ctx.fillRect(width - fadeW, 260, fadeW, 340);
 
-  // Bottom-right star count with primary coral accent (#E87443)
+  // Bottom-right star count with yellow star icon and primary coral accent (#E87443)
   const calcT = Math.min(1.0, Math.max(0.0, easeT));
   const curStars = Math.round(1 + calcT * (data.stars - 1));
   const numStr = curStars.toLocaleString();
@@ -844,21 +853,26 @@ function renderOrbit(
   const wNum = ctx.measureText(numStr).width;
 
   ctx.font = `400 90px 'DM Sans', sans-serif`;
-  const wLabel = ctx.measureText(' stars').width;
+  const wLabel = ctx.measureText('stars').width;
 
-  const totalW = wNum + wLabel;
+  const starSz = 88;
+  const starGap = 18;
+  const labelGap = 12;
+  const totalW = starSz + starGap + wNum + labelGap + wLabel;
   const startX = width - 140 - totalW;
   const baselineY = 800;
+
+  drawStar(ctx, startX + starSz / 2, baselineY - 46, starSz / 2, '#FACC15', '#EAB308');
 
   ctx.font = `bold 130px 'DM Sans', sans-serif`;
   ctx.fillStyle = '#E87443';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(numStr, startX, baselineY);
+  ctx.fillText(numStr, startX + starSz + starGap, baselineY);
 
   ctx.font = `400 90px 'DM Sans', sans-serif`;
   ctx.fillStyle = isDark ? '#F5EDE7' : '#000000';
-  ctx.fillText(' stars', startX + wNum, baselineY);
+  ctx.fillText('stars', startX + starSz + starGap + wNum + labelGap, baselineY);
   ctx.restore();
 }
 
@@ -999,7 +1013,7 @@ function renderConstellation(
     ctx.save();
     ctx.globalAlpha = easeCount;
     const countY = 560 + 15 * (1 - easeCount);
-    const curStars = Math.round(1 + easeOut(Math.min(1.0, tSec / 1.20)) * (data.stars - 1));
+    const curStars = Math.round(1 + easeOutCount(Math.min(1.0, tSec / 2.20)) * (data.stars - 1));
     const starCountStr = curStars.toLocaleString();
 
     ctx.font = `bold 64px 'DM Sans', sans-serif`;
@@ -1086,7 +1100,7 @@ function renderSpotlight(
   if (tCount > 0) {
     const easeCount = easeOut(tCount);
     const countScale = 0.9 + 0.1 * easeCount;
-    const numEase = easeOut(Math.min(1.0, tSec / 1.20));
+    const numEase = easeOutCount(Math.min(1.0, tSec / 1.20));
     const curStars = Math.round(data.stars * numEase);
     const countStr = curStars.toLocaleString();
 
@@ -1402,7 +1416,7 @@ function renderRevolve(
   ctx.restore();
 
   // 3. Star count row: Star (76px) + Number (100px) + "stars" (28px) at Y = 576
-  const numEase = easeOut(Math.min(1.0, tSec / 1.40));
+  const numEase = easeOutCount(Math.min(1.0, tSec / 1.40));
   const curStars = Math.round(data.stars * numEase);
   const countStr = curStars.toLocaleString();
 
@@ -1739,8 +1753,8 @@ function renderHyperdrive(
   const hubScale = 0.8 + 0.2 * easeHub;
   const hubOpacity = easeHub;
 
-  const countP = Math.min(1, timeSec / 1.2);
-  const easeCount = 1 - Math.pow(1 - countP, 3);
+  const countP = Math.min(1, timeSec / 2.2);
+  const easeCount = easeOutCount(countP);
   const curStars = Math.round(data.stars * easeCount);
   const countStr = curStars.toLocaleString();
 
@@ -1992,7 +2006,7 @@ function renderBlackhole(
 
   // 4. Render Frameless Center Hub (Matching Revolve Editorial standard)
   const tSec = progress * 16.0;
-  const numEase = 1 - Math.pow(1 - Math.min(1.0, tSec / 2.60), 3);
+  const numEase = easeOutCount(Math.min(1.0, tSec / 2.60));
   const countVal = Math.round(data.stars * numEase);
   const countStr = countVal.toLocaleString();
   const repoFullName = data.owner ? `${data.owner}/${data.repo}` : data.repo;

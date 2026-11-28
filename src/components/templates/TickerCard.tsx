@@ -2,37 +2,10 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '../../data/sampleStargazers.json';
+import { AnimatedNumber } from './AnimatedNumber';
+import { INFINITY_COUNT_DURATION_MS, getInfinityScrollOffset } from '@/lib/countEasing';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-function AnimatedNumber({ value, animated = true }: { value: number; animated?: boolean }) {
-  const [displayValue, setDisplayValue] = useState(animated ? 0 : value);
-
-  useEffect(() => {
-    if (!animated) {
-      setDisplayValue(value);
-      return;
-    }
-    let startTime: number | null = null;
-    const duration = 1200;
-
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(value * ease));
-
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      }
-    };
-
-    const animId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(animId);
-  }, [value, animated]);
-
-  return <>{displayValue.toLocaleString()}</>;
-}
 
 // Exact 5-point star matching Go drawYellowStar
 const YellowStar: React.FC<{ className?: string }> = ({ className = 'w-7 h-7' }) => (
@@ -55,6 +28,7 @@ export const InfinityCard: React.FC<TemplateCardProps> = ({
   className = '',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const marqueeTrackRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
   const isDark = theme === 'dark';
@@ -95,6 +69,29 @@ export const InfinityCard: React.FC<TemplateCardProps> = ({
 
   // Replicate list for seamless infinite loop
   const tickerItems = [...stargazers, ...stargazers, ...stargazers];
+  const totalMarqueeWidth = stargazers.length * 220;
+
+  useEffect(() => {
+    const track = marqueeTrackRef.current;
+    if (!track) return;
+    if (!animated) {
+      track.style.transform = 'translate3d(0px, 0, 0)';
+      return;
+    }
+
+    let startTime: number | null = null;
+    let animId = 0;
+
+    const step = (timestamp: number) => {
+      if (startTime === null) startTime = timestamp;
+      const offset = getInfinityScrollOffset((timestamp - startTime) / 1000, totalMarqueeWidth);
+      track.style.transform = `translate3d(-${offset}px, 0, 0)`;
+      animId = requestAnimationFrame(step);
+    };
+
+    animId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(animId);
+  }, [animated, totalMarqueeWidth]);
 
   return (
     <div
@@ -147,21 +144,10 @@ export const InfinityCard: React.FC<TemplateCardProps> = ({
 
         {/* 2. Center Physics Ticker Marquee (tickerY = 420px) */}
         <div className="absolute left-0 right-0 top-[280px] h-[280px] flex items-center overflow-hidden">
-          {/* Snappy, energetic ticker glide */}
-          <motion.div
-            className="flex items-center gap-[60px] pl-[100px]"
-            animate={
-              animated
-                ? {
-                    x: ['0px', `-${stargazers.length * 220}px`],
-                  }
-                : undefined
-            }
-            transition={{
-              repeat: Infinity,
-              ease: 'linear',
-              duration: Math.max(6, stargazers.length * 0.8), // fast, snappy glide (matches 2.4s Go momentum)
-            }}
+          {/* Snappy burst synced with counter deceleration */}
+          <div
+            ref={marqueeTrackRef}
+            className="flex items-center gap-[60px] pl-[100px] will-change-transform"
           >
             {tickerItems.map((u, i) => (
               <div
@@ -197,7 +183,7 @@ export const InfinityCard: React.FC<TemplateCardProps> = ({
                 </div>
               </div>
             ))}
-          </motion.div>
+          </div>
 
           {/* Soft Left Edge Fade */}
           <div
@@ -216,25 +202,28 @@ export const InfinityCard: React.FC<TemplateCardProps> = ({
           />
         </div>
 
-        {/* 3. Bottom-Right Star Count: "N stars" at counterY = 760px */}
+        {/* 3. Bottom-Right Star Count: ★ "N stars" at counterY = 760px */}
         <motion.div
           initial={animated ? { opacity: 0, y: 20 } : { opacity: 1, y: 0 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease: 'easeOut' }}
-          className="absolute right-[140px] bottom-[80px] flex items-baseline gap-[10px]"
+          className="absolute right-[140px] bottom-[80px] flex items-center gap-[18px]"
         >
-          <span
-            className="text-[130px] font-bold leading-none tracking-tight"
-            style={{ color: numberColor }}
-          >
-            <AnimatedNumber value={data.stars} animated={animated} />
-          </span>
-          <span
-            className="text-[90px] font-normal leading-none tracking-normal"
-            style={{ color: labelColor }}
-          >
-            stars
-          </span>
+          <YellowStar className="w-[88px] h-[88px] shrink-0 -mt-[4px]" />
+          <div className="flex items-baseline gap-[10px]">
+            <span
+              className="text-[130px] font-bold leading-none tracking-tight"
+              style={{ color: numberColor }}
+            >
+              <AnimatedNumber value={data.stars} animated={animated} duration={INFINITY_COUNT_DURATION_MS} />
+            </span>
+            <span
+              className="text-[90px] font-normal leading-none tracking-normal"
+              style={{ color: labelColor }}
+            >
+              stars
+            </span>
+          </div>
         </motion.div>
       </div>
     </div>
