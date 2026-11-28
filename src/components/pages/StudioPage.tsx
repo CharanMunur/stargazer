@@ -344,7 +344,7 @@ export default function StudioPage() {
       : `Preview still shows ${previewRepository}. Fetch again to update it.`;
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-6 py-8 space-y-8">
+    <div className="w-full max-w-6xl mx-auto px-6 pb-8 pt-16 md:pt-8 space-y-8">
       {/* 1. Header: Breadcrumbs + Title & Badges */}
       <FadeIn delay={0.05} yOffset={10} duration={0.4} className="space-y-3">
         <Breadcrumb>
@@ -480,7 +480,7 @@ export default function StudioPage() {
                 onChange={(e) => setRepo(e.target.value)}
                 required
                 placeholder="owner/repo"
-                className="w-full h-11 bg-muted/40 hover:bg-muted/60 border border-border hover:border-border/80 focus:border-ring rounded-full px-4.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
+                className="w-full h-11 sm:h-12 bg-muted/40 hover:bg-muted/60 border border-border hover:border-border/80 focus:border-ring rounded-full px-4.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
               />
             </div>
 
@@ -506,7 +506,7 @@ export default function StudioPage() {
                 onChange={(e) => setToken(e.target.value)}
                 required
                 autoComplete="off"
-                className="w-full h-11 bg-muted/40 hover:bg-muted/60 border border-border hover:border-border/80 focus:border-ring rounded-full px-4.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
+                className="w-full h-11 sm:h-12 bg-muted/40 hover:bg-muted/60 border border-border hover:border-border/80 focus:border-ring rounded-full px-4.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
               />
             </div>
 
@@ -514,7 +514,7 @@ export default function StudioPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 px-5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 shadow-2xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+              className="w-full h-11 sm:h-12 px-5 sm:px-6 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 shadow-2xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
             >
               {loading ? (
                 <>
@@ -611,7 +611,7 @@ export default function StudioPage() {
             type="button"
             disabled={exporting || loading}
             onClick={handleExport}
-            className="flex w-full h-12 py-3 px-6 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm sm:text-base items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 transition-all shadow-2xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full min-h-12 py-3 px-5 sm:min-h-14 sm:py-4 sm:px-6 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm sm:text-base items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 transition-all shadow-2xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {exporting ? (
               <>

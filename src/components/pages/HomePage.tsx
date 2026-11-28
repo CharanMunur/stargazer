@@ -64,12 +64,12 @@ export default function HomePage() {
   return (
     <section className="w-full max-w-6xl mx-auto px-6 py-4 space-y-10">
       {/* Hero Header */}
-      <FadeIn delay={0.05} yOffset={10} duration={0.4} className="flex flex-col items-center text-center space-y-4 max-w-2xl mx-auto pt-4 sm:pt-6">
+      <FadeIn delay={0.05} yOffset={10} duration={0.4} className="flex flex-col items-center text-center space-y-4 max-w-2xl mx-auto pt-[20vh] md:pt-6">
         <div className="flex items-center justify-center mb-1">
           <img
             src={theme === "dark" ? "/stargazer-dark.svg" : "/stargazer-light.svg"}
             alt="Stargazer"
-            className="h-14 sm:h-16 md:h-20 w-auto object-contain mx-auto"
+            className="h-16 sm:h-20 md:h-20 w-auto max-w-full object-contain mx-auto"
           />
         </div>
 
@@ -90,7 +90,7 @@ export default function HomePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search templates by name, style, or effect..."
-              className="w-full pl-12 pr-5 py-3 bg-muted/40 hover:bg-muted/60 border border-border/80 hover:border-border focus:border-ring rounded-full text-sm sm:text-base text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
+              className="w-full pl-11 pr-4 py-3 sm:pl-12 sm:pr-5 sm:py-3.5 bg-muted/40 hover:bg-muted/60 border border-border/80 hover:border-border focus:border-ring rounded-full text-base text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
             />
             {search && (
               <button

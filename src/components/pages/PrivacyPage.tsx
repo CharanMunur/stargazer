@@ -23,7 +23,7 @@ const privacySections: TocItem[] = [
 export default function PrivacyPage() {
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-6 py-8">
+    <div className="w-full max-w-6xl mx-auto px-6 pb-8 pt-16 md:pt-8">
       {/* Breadcrumb Header */}
       <FadeIn delay={0.05} yOffset={10} duration={0.4} className="mb-8">
         <Breadcrumb>

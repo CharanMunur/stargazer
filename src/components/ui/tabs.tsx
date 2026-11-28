@@ -12,7 +12,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-grid grid-cols-2 p-1 sm:p-1.5 rounded-full bg-muted/40 border border-border/80 gap-1 sm:gap-1.5 w-full items-center justify-center text-muted-foreground min-w-0",
+      "inline-grid grid-cols-2 p-0.5 rounded-full bg-muted/40 border border-border/80 gap-0.5 w-full items-center justify-center text-muted-foreground min-w-0",
       className
     )}
     {...props}
@@ -27,7 +27,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-full h-9 sm:h-10 py-1.5 sm:py-2 px-2 sm:px-4 text-xs sm:text-sm font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold data-[state=active]:shadow-2xs text-muted-foreground hover:text-foreground hover:bg-muted/80 min-w-0 truncate",
+      "inline-flex items-center justify-center whitespace-nowrap rounded-full min-h-11 py-2.5 px-3 sm:py-3 sm:px-4 text-xs sm:text-sm font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold data-[state=active]:shadow-2xs text-muted-foreground hover:text-foreground hover:bg-muted/80 min-w-0 truncate",
       className
     )}
     {...props}

@@ -20,7 +20,7 @@ const howToSections: TocItem[] = [
 export default function HowToPage() {
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-6 py-8">
+    <div className="w-full max-w-6xl mx-auto px-6 pb-8 pt-16 md:pt-8">
       {/* Breadcrumb Header */}
       <FadeIn delay={0.05} yOffset={10} duration={0.4} className="mb-8">
         <Breadcrumb>
@@ -91,7 +91,7 @@ export default function HowToPage() {
                     href="https://github.com/settings/tokens/new?description=Stargazer&scopes=public_repo"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-foreground bg-muted hover:bg-muted/80 h-9 px-4 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer shadow-2xs shrink-0"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-foreground bg-muted hover:bg-muted/80 min-h-10 px-4 py-2.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer shadow-2xs shrink-0"
                   >
                     <span>Generate Token</span>
                     <ArrowUpRight className="w-4 h-4 shrink-0" />
