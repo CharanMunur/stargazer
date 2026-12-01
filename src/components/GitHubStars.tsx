@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export type GitHubStarsProps = {
@@ -64,7 +64,7 @@ export function GitHubStars({
       transition={{ duration: 0.4, delay: 0.08, ease: "easeOut" }}
       whileHover={{ scale: 1.03 }}
       whileTap={{ scale: 0.97 }}
-      className="group h-11 inline-flex items-center gap-3 rounded-full border border-border/70 bg-muted/30 hover:bg-muted/50 px-4.5 text-sm font-medium tracking-tight text-foreground transition-colors hover:border-border cursor-pointer backdrop-blur-md shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+      className="group h-10 inline-flex items-center gap-2 rounded-full border border-border/50 bg-muted/30 hover:bg-muted/50 px-4 text-sm font-medium tracking-tight text-foreground transition-colors hover:border-border/60 cursor-pointer backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
     >
       <span className="shrink-0 flex items-center justify-center w-5 h-5 transition-transform duration-200 group-hover:scale-110">
         <img

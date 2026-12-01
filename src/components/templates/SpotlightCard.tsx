@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Star } from 'lucide-react';
+import { Star } from '@keyline-icons/react/fill';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '@/data/sampleStargazers.json';
 import { AnimatedNumber } from './AnimatedNumber';

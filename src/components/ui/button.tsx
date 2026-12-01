@@ -9,19 +9,19 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 font-semibold shadow-2xs active:scale-[0.99]",
-        glass: "border border-border/70 bg-muted/30 hover:bg-muted/50 text-foreground backdrop-blur-md shadow-2xs hover:border-border",
-        outline: "border border-border bg-background hover:bg-accent hover:text-accent-foreground",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 font-semibold active:scale-[0.99]",
+        glass: "border border-border/50 bg-muted/30 hover:bg-muted/50 text-foreground backdrop-blur-md hover:border-border/60",
+        outline: "border border-border/50 bg-background hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 font-medium",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "min-h-11 px-4 py-2.5 sm:px-5 sm:py-3 text-sm",
-        sm: "min-h-10 px-4 py-2.5 text-xs sm:text-sm",
-        lg: "min-h-11 px-5 py-2.5 sm:min-h-12 sm:px-6 sm:py-3 text-sm font-semibold",
-        xl: "min-h-12 px-5 py-3 sm:min-h-14 sm:px-7 sm:py-4 text-sm sm:text-base font-semibold",
-        icon: "h-11 w-11 p-0",
+        default: "min-h-10 px-4 py-2 text-sm",
+        sm: "min-h-9 px-3.5 py-2 text-xs sm:text-sm",
+        lg: "min-h-10 px-5 py-2 text-sm font-semibold",
+        xl: "min-h-11 px-5 py-2.5 text-sm font-semibold",
+        icon: "h-10 w-10 p-0",
         "icon-sm": "h-9 w-9 p-0",
       },
     },

@@ -83,6 +83,7 @@
     --dropdown-bg: hsl(var(--popover));
     --header-bg: rgba(245, 245, 240, 0.8);
     --shadow-color: rgba(0, 0, 0, 0.08);
+    --menu-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     --border-muted: hsl(var(--border));
     --border-base: rgba(17, 17, 17, 0.06);
     --text-hover: hsl(var(--foreground));
@@ -97,7 +98,7 @@
   .dark {
     --background: 240 10% 3.9%; /* #09090b obsidian */
     --foreground: 0 0% 98%; /* #ffffff */
-    --card: 240 10% 5%;
+    --card: 0 0% 7.1%;
     --card-foreground: 0 0% 98%;
     --popover: 240 10% 5%;
     --popover-foreground: 0 0% 98%;
@@ -123,6 +124,7 @@
     --dropdown-bg: hsl(var(--popover));
     --header-bg: rgba(9, 9, 11, 0.8);
     --shadow-color: rgba(0, 0, 0, 0.5);
+    --menu-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
     --border-muted: hsl(var(--border));
     --border-base: rgba(255, 255, 255, 0.06);
     --text-hover: hsl(var(--foreground));

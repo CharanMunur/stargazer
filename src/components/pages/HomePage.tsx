@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Filter, ChevronDown, Check } from "@/components/ui/reicon";
+import { useState, useEffect, useMemo } from "react";
+import { ListFilter, Search2, ChevronDown, Check } from "@keyline-icons/react";
 import { FadeIn } from "../helpers/FadeIn";
 import {
   ComingSoonCard,
@@ -7,13 +7,7 @@ import {
 } from "../templates";
 import TemplateCard from "../templates/TemplateCard";
 import { templatesData } from "@/data/templates";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 
 export default function HomePage() {
   const [search, setSearch] = useState("");
@@ -84,13 +78,13 @@ export default function HomePage() {
         {/* Search Bar */}
         <div className="w-full max-w-lg pt-2 pb-1">
           <div className="relative flex items-center">
-            <Search className="absolute left-4.5 w-4.5 h-4.5 text-muted-foreground pointer-events-none" />
+            <Search2 className="absolute left-4.5 w-4.5 h-4.5 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search templates by name, style, or effect..."
-              className="w-full pl-11 pr-4 py-3 sm:pl-12 sm:pr-5 sm:py-3.5 bg-muted/40 hover:bg-muted/60 border border-border/80 hover:border-border focus:border-ring rounded-full text-base text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
+              className="w-full h-10 pl-10 pr-4 py-2 bg-muted/40 hover:bg-muted/60 border border-border/50 hover:border-border/60 focus:border-ring rounded-full text-base text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
             />
             {search && (
               <button
@@ -112,26 +106,25 @@ export default function HomePage() {
             {filtered.length} {filtered.length === 1 ? "template" : "templates"}
           </div>
 
-          {/* Filter dropdown using shadcn DropdownMenu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="glass" size="default" className="gap-2 font-normal text-foreground">
-                <Filter className="w-4 h-4 shrink-0 text-muted-foreground" />
-                <span>{filterMode === "all" ? "All Templates" : "New Releases"}</span>
-                <ChevronDown className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem onClick={() => setFilterMode("all")}>
-                <span>All Templates</span>
-                {filterMode === "all" && <Check className="w-4 h-4 text-foreground shrink-0" />}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setFilterMode("new")}>
-                <span>New Releases</span>
-                {filterMode === "new" && <Check className="w-4 h-4 text-foreground shrink-0" />}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border/50 bg-muted/30 px-4 text-sm font-normal text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <ListFilter className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span>{filterMode === "all" ? "All Templates" : "New Releases"}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="end" sideOffset={6} className="z-[100] w-52 rounded-2xl bg-popover p-1.5 text-popover-foreground shadow-[var(--menu-shadow)]">
+                <DropdownMenu.RadioGroup value={filterMode} onValueChange={(value) => setFilterMode(value as "all" | "new")}>
+                  {([ ["all", "All Templates"], ["new", "New Releases"] ] as const).map(([value, label]) => (
+                    <DropdownMenu.RadioItem key={value} value={value} className="flex cursor-pointer select-none items-center justify-between rounded-xl px-3 py-2 text-sm font-medium outline-none data-[highlighted]:bg-muted">
+                      <span>{label}</span>
+                      <DropdownMenu.ItemIndicator><Check className="h-4 w-4 shrink-0" /></DropdownMenu.ItemIndicator>
+                    </DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
       </FadeIn>
 

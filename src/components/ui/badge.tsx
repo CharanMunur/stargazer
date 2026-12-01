@@ -11,7 +11,7 @@ const badgeVariants = cva(
         default:
           "border border-primary/20 bg-primary/10 text-primary",
         orange:
-          "border border-[rgba(230,164,65,0.30)] bg-[rgba(230,164,65,0.12)] text-[#E6A441]",
+          "bg-[#fbbf24] text-[#29200b] px-2.5 py-1 font-semibold tracking-wide",
         secondary:
           "border border-border/60 bg-muted/60 text-muted-foreground font-medium text-xs px-2.5",
         destructive:

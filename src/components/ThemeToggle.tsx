@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sun, Moon } from '@/components/ui/reicon';
+import { Sun, Moon } from '@keyline-icons/react';
 
 export default function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -44,11 +44,9 @@ export default function ThemeToggle({ className }: { className?: string }) {
       initial={{ opacity: 0, y: -8, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.4, delay: 0.04, ease: 'easeOut' }}
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
       className={
         className ||
-        "flex items-center justify-center w-11 h-11 rounded-full border border-border/70 bg-muted/30 hover:bg-muted/50 text-foreground transition-colors hover:border-border cursor-pointer backdrop-blur-md shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 relative overflow-hidden"
+        "flex items-center justify-center w-10 h-10 rounded-full border border-border/50 bg-muted/30 hover:bg-muted/50 text-foreground transition-colors hover:border-border/60 cursor-pointer backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 relative overflow-hidden"
       }
     >
       <AnimatePresence mode="wait" initial={false}>

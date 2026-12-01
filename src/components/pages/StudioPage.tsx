@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Download, RefreshCw, RotateCcw, Sun, Moon } from '@/components/ui/reicon';
+import { Sun, Moon, RefreshCcw, Download, Check } from '@keyline-icons/react';
 import {
   MilestoneCard,
   InfinityCard,
@@ -457,9 +457,9 @@ export default function StudioPage() {
               onClick={() => setPreviewReplayKey((key) => key + 1)}
               aria-label={`Replay ${currentMeta.name} preview`}
               title="Replay preview"
-              className="absolute top-3 right-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/80 bg-background/90 text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute top-3 right-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/50 bg-background/90 text-foreground backdrop-blur-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RefreshCcw className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -467,7 +467,7 @@ export default function StudioPage() {
         {/* Settings */}
         <div className="min-w-0 flex flex-col gap-5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           {/* Repo & Required PAT Form */}
-          <form onSubmit={handleFetchSubmit} className="space-y-3.5">
+          <form onSubmit={handleFetchSubmit} className="space-y-3.5 lg:flex lg:flex-1 lg:flex-col lg:justify-between lg:space-y-0">
             {/* Repo Input */}
             <div className="space-y-1.5">
               <label htmlFor="repository-input" className="text-sm font-medium text-foreground block">
@@ -480,7 +480,7 @@ export default function StudioPage() {
                 onChange={(e) => setRepo(e.target.value)}
                 required
                 placeholder="owner/repo"
-                className="w-full h-11 sm:h-12 bg-muted/40 hover:bg-muted/60 border border-border hover:border-border/80 focus:border-ring rounded-full px-4.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
+                className="w-full h-10 bg-muted/40 hover:bg-muted/60 border border-border/50 hover:border-border/60 focus:border-ring rounded-full px-4 text-base sm:text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all"
               />
             </div>
 
@@ -506,7 +506,7 @@ export default function StudioPage() {
                 onChange={(e) => setToken(e.target.value)}
                 required
                 autoComplete="off"
-                className="w-full h-11 sm:h-12 bg-muted/40 hover:bg-muted/60 border border-border hover:border-border/80 focus:border-ring rounded-full px-4.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all shadow-2xs"
+                className="w-full h-10 bg-muted/40 hover:bg-muted/60 border border-border/50 hover:border-border/60 focus:border-ring rounded-full px-4 text-base sm:text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-background transition-all"
               />
             </div>
 
@@ -514,16 +514,16 @@ export default function StudioPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 sm:h-12 px-5 sm:px-6 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 shadow-2xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
+              className="w-full h-10 px-4 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
             >
               {loading ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                  <RefreshCcw className="w-4 h-4 animate-spin shrink-0" />
                   <span>Loading stargazers...</span>
                 </>
               ) : (
                 <>
-                  <RefreshCw className="w-4 h-4 shrink-0" />
+                  <RefreshCcw className="w-4 h-4 shrink-0" />
                   <span>Fetch Stargazers</span>
                 </>
               )}
@@ -531,7 +531,7 @@ export default function StudioPage() {
           </form>
 
           {/* Options: Theme, Stargazers, Format */}
-          <div className="space-y-3.5 min-w-0">
+          <div className="space-y-3.5 min-w-0 lg:flex lg:flex-1 lg:flex-col lg:justify-between lg:space-y-0">
             {/* Theme Toggle (Segmented Pill) */}
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground block">
@@ -611,11 +611,11 @@ export default function StudioPage() {
             type="button"
             disabled={exporting || loading}
             onClick={handleExport}
-            className="flex w-full min-h-12 py-3 px-5 sm:min-h-14 sm:py-4 sm:px-6 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm sm:text-base items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 transition-all shadow-2xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full min-h-11 py-2.5 px-5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {exporting ? (
               <>
-                <RefreshCw className="h-4.5 w-4.5 animate-spin shrink-0" />
+                <RefreshCcw className="h-4.5 w-4.5 animate-spin shrink-0" />
                 <span>
                   {exportProgress
                     ? `${exportProgress.text} (${exportProgress.percent}%)`

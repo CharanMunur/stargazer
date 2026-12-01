@@ -1,4 +1,3 @@
-import React from 'react';
 import { FadeIn } from '../helpers/FadeIn';
 import { OnThisPage, type TocItem } from '@/components/ui/OnThisPage';
 import {

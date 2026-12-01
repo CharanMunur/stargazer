@@ -1,10 +1,12 @@
 ---
-import { X } from 'reicon-astro';
+import { X } from '@keyline-icons/react';
 ---
+
 
 <!-- Buy Me a Coffee Official Widget Script -->
 <script
   is:inline
+  defer
   data-name="BMC-Widget"
   data-cfasync="false"
   src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js"
@@ -21,7 +23,7 @@ import { X } from 'reicon-astro';
 <div id="bmc-floating-wrapper">
   <div id="bmc-btn-square">
     <button id="bmc-dismiss-btn" aria-label="Dismiss widget">
-      <X size={14} />
+      <X size={14} aria-hidden="true" />
     </button>
     <a
       href="https://buymeacoffee.com/charanmunur"

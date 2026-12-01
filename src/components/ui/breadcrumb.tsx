@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
-import { MoreHorizontal } from "@/components/ui/reicon"
+import { MoreHorizontal } from "@keyline-icons/react"
 
 import { cn } from "@/lib/utils"
 
@@ -19,7 +19,7 @@ const BreadcrumbList = React.forwardRef<
   <ol
     ref={ref}
     className={cn(
-      "flex flex-wrap items-center gap-2 break-words text-sm text-muted-foreground",
+      "flex flex-wrap items-center gap-1.5 break-words text-xs text-muted-foreground",
       className
     )}
     {...props}
@@ -33,7 +33,7 @@ const BreadcrumbItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <li
     ref={ref}
-    className={cn("inline-flex items-center gap-2", className)}
+    className={cn("inline-flex items-center gap-1.5", className)}
     {...props}
   />
 ))
@@ -51,7 +51,7 @@ const BreadcrumbLink = React.forwardRef<
     <Comp
       ref={ref}
       className={cn(
-        "min-h-8 px-3 py-1.5 inline-flex items-center rounded-full bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-border/50 text-xs sm:text-sm shrink-0",
+        "min-h-7 px-2.5 py-1 inline-flex items-center rounded-full bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-border/50 text-xs shrink-0",
         className
       )}
       {...props}
@@ -70,7 +70,7 @@ const BreadcrumbPage = React.forwardRef<
     aria-disabled="true"
     aria-current="page"
     className={cn(
-      "font-semibold text-foreground px-1.5 py-0.5 text-xs sm:text-sm shrink-0",
+      "font-semibold text-foreground px-1 py-0.5 text-xs shrink-0",
       className
     )}
     {...props}
@@ -86,7 +86,7 @@ const BreadcrumbSeparator = ({
   <li
     role="presentation"
     aria-hidden="true"
-    className={cn("text-muted-foreground/40 font-normal select-none shrink-0 text-xs sm:text-sm", className)}
+    className={cn("text-muted-foreground/40 font-normal select-none shrink-0 text-xs", className)}
     {...props}
   >
     {children ?? "/"}
@@ -101,10 +101,10 @@ const BreadcrumbEllipsis = ({
   <span
     role="presentation"
     aria-hidden="true"
-    className={cn("flex h-8 w-8 items-center justify-center text-muted-foreground", className)}
+    className={cn("flex h-7 w-7 items-center justify-center text-muted-foreground", className)}
     {...props}
   >
-    <MoreHorizontal className="h-4 w-4 shrink-0" />
+    <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />
     <span className="sr-only">More</span>
   </span>
 )

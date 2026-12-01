@@ -1,5 +1,4 @@
-import React from 'react';
-import { ArrowUpRight } from '@/components/ui/reicon';
+import { ArrowUpRight } from '@keyline-icons/react';
 import { FadeIn } from '../helpers/FadeIn';
 import { OnThisPage, type TocItem } from '@/components/ui/OnThisPage';
 import {
@@ -91,7 +90,7 @@ export default function HowToPage() {
                     href="https://github.com/settings/tokens/new?description=Stargazer&scopes=public_repo"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-foreground bg-muted hover:bg-muted/80 min-h-10 px-4 py-2.5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer shadow-2xs shrink-0"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-foreground bg-muted hover:bg-muted/80 min-h-9 px-4 py-2 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer shadow-2xs shrink-0"
                   >
                     <span>Generate Token</span>
                     <ArrowUpRight className="w-4 h-4 shrink-0" />

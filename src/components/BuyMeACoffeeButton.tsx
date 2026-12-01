@@ -1,4 +1,3 @@
-import React from 'react';
 
 interface BuyMeACoffeeButtonProps {
   className?: string;
@@ -10,7 +9,7 @@ export default function BuyMeACoffeeButton({ className = '' }: BuyMeACoffeeButto
       href="https://www.buymeacoffee.com/charanmunur"
       target="_blank"
       rel="noopener noreferrer"
-      className={`min-h-10 px-4 py-2.5 rounded-full bg-[#FFDD00] text-black font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-2xs hover:bg-[#FFDD00]/90 transition-colors shrink-0 select-none ${className}`}
+      className={`min-h-9 px-4 py-2 rounded-full bg-[#FFDD00] text-black font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-2xs hover:bg-[#FFDD00]/90 transition-colors shrink-0 select-none ${className}`}
     >
       <svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="w-4 h-4 shrink-0">
         <g clipPath="url(#bmc_card_logo_clip)">

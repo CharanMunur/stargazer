@@ -31,7 +31,7 @@ export function FadeIn({
     <motion.div
       id={id}
       variants={customVariants}
-      initial="hidden"
+      initial={false}
       whileInView="visible"
       viewport={{ once: true, margin: '-40px' }}
       className={className}

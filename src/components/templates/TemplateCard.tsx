@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "@/components/ui/reicon";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight } from "@keyline-icons/react";
 import { FadeIn } from "../helpers/FadeIn";
 import type { TemplateMeta } from "@/data/templates";
 import { Badge } from "@/components/ui/badge";
@@ -84,7 +84,7 @@ export default function TemplateCard({ template, theme, index }: TemplateCardPro
           {/* Overlaid Floating NEW Badge */}
           {template.isNew && (
             <div className="absolute top-3 right-3 z-20 pointer-events-none">
-              <Badge variant="orange" className="shadow-xs backdrop-blur-xs">
+              <Badge variant="orange">
                 NEW
               </Badge>
             </div>
