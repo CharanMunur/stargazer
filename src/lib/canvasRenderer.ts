@@ -1738,57 +1738,68 @@ function renderBlackhole(
   const R_END = 150;
   const SWEEP_ANGLE = 1.7 * Math.PI;
 
-  // 1. Background Fill
+  // 1. Background Fill (starts cleanly blank at t = 0)
   ctx.save();
   ctx.fillStyle = isDark ? '#08080C' : '#FAFAF9';
   ctx.fillRect(0, 0, 1600, 900);
 
-  // Radial ambient background glow (Matching DOM 68% circle at 50% 50% spanning out to corners at 920px)
-  const glowGrad = ctx.createRadialGradient(800, 450, 0, 800, 450, Math.hypot(800, 450));
-  glowGrad.addColorStop(0, isDark ? 'rgba(234, 179, 8, 0.18)' : 'rgba(250, 204, 21, 0.22)');
-  glowGrad.addColorStop(0.38, isDark ? 'rgba(168, 85, 247, 0.10)' : 'rgba(221, 214, 254, 0.15)');
-  glowGrad.addColorStop(0.68, 'transparent');
-  ctx.fillStyle = glowGrad;
-  ctx.fillRect(0, 0, 1600, 900);
+  // Subtle ambient background glow blooms after initial blank beat
+  const glowAlpha = Math.max(0, Math.min(1, (tSec - 0.06) / 0.5));
+  if (glowAlpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = glowAlpha;
+    const glowGrad = ctx.createRadialGradient(800, 450, 0, 800, 450, Math.hypot(800, 450));
+    glowGrad.addColorStop(0, isDark ? 'rgba(234, 179, 8, 0.18)' : 'rgba(250, 204, 21, 0.22)');
+    glowGrad.addColorStop(0.38, isDark ? 'rgba(168, 85, 247, 0.10)' : 'rgba(221, 214, 254, 0.15)');
+    glowGrad.addColorStop(0.68, 'transparent');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(0, 0, 1600, 900);
+    ctx.restore();
+  }
 
-  // 2. 4 Curved Corner Background Spiral Lines (100% Synced with Avatar Flow)
-  ctx.save();
-  CORNER_ANGLES.forEach((baseAngle) => {
-    ctx.beginPath();
-    const steps = 90;
-    for (let i = 0; i <= steps; i++) {
-      const t = 1 - i / steps; // 1 at outer corner, 0 at center
-      const r = R_START * t + R_END * (1 - t);
-      const angle = baseAngle + (1 - t) * SWEEP_ANGLE;
-      const x = 800 + r * Math.cos(angle);
-      const y = 450 + r * Math.sin(angle);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = isDark ? 'rgba(234, 179, 8, 0.16)' : 'rgba(234, 179, 8, 0.22)';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([]);
-    ctx.stroke();
+  // 2. 4 Curved Corner Spiral Lines trace inward from outer corners ahead of the avatars
+  const lineProgress = easeOut(Math.max(0, Math.min(1, (tSec - 0.22) / 0.72)));
+  if (lineProgress > 0) {
+    ctx.save();
+    CORNER_ANGLES.forEach((baseAngle) => {
+      const steps = 90;
+      const drawnSteps = Math.max(1, Math.floor(steps * lineProgress));
 
-    // Secondary parallel accent curve
-    ctx.beginPath();
-    for (let i = 0; i <= steps; i++) {
-      const t = 1 - i / steps;
-      const r = (R_START + 75) * t + (R_END + 35) * (1 - t);
-      const angle = baseAngle + (1 - t) * SWEEP_ANGLE + 0.12;
-      const x = 800 + r * Math.cos(angle);
-      const y = 450 + r * Math.sin(angle);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([8, 8]);
-    ctx.stroke();
-  });
-  ctx.restore();
+      ctx.beginPath();
+      for (let i = 0; i <= drawnSteps; i++) {
+        const t = 1 - i / steps; // 1 at outer corner, 0 at center
+        const r = R_START * t + R_END * (1 - t);
+        const angle = baseAngle + (1 - t) * SWEEP_ANGLE;
+        const x = 800 + r * Math.cos(angle);
+        const y = 450 + r * Math.sin(angle);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = isDark ? 'rgba(234, 179, 8, 0.16)' : 'rgba(234, 179, 8, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([]);
+      ctx.stroke();
 
-  // 3. Render 4 Curved Avatar Streams
+      // Secondary parallel accent curve
+      ctx.beginPath();
+      for (let i = 0; i <= drawnSteps; i++) {
+        const t = 1 - i / steps;
+        const r = (R_START + 75) * t + (R_END + 35) * (1 - t);
+        const angle = baseAngle + (1 - t) * SWEEP_ANGLE + 0.12;
+        const x = 800 + r * Math.cos(angle);
+        const y = 450 + r * Math.sin(angle);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 8]);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // 3. Render 4 Curved Avatar Streams entering from corners along the blackhole lines
   const stargazers = data.stargazers?.length ? data.stargazers : sampleStargazers;
   const avatarList: any[] = [];
   while (avatarList.length < 48) {
@@ -1796,19 +1807,33 @@ function renderBlackhole(
   }
   const items = avatarList.slice(0, 48);
 
-  // Group into 4 arms
   const armAvatars: Array<Array<{ user: any; idx: number }>> = [[], [], [], []];
   items.forEach((user, i) => {
     armAvatars[i % 4].push({ user, idx: i });
   });
+
+  const streamStartSec = 0.36;
+  const countStartSec = 0.40;
+  const countDurSec = 2.60;
+  const initialWaveProgress = 0.45;
+  const steadyCycleSec = 11.0;
+  const burstCycles = 0.36;
+  const elapsedStream = tSec - streamStartSec;
+  const streamBurst = burstCycles * easeOutCount(Math.max(0, Math.min(1, elapsedStream / countDurSec)));
+  const streamTravel = Math.max(0, elapsedStream) / steadyCycleSec + streamBurst;
+  const streamFadeIn = easeOut(Math.max(0, Math.min(1, elapsedStream / 0.38)));
 
   armAvatars.forEach((armList, armIdx) => {
     const baseAngle = CORNER_ANGLES[armIdx];
     const armCount = armList.length;
 
     armList.forEach(({ user, idx }, itemIdx) => {
-      const localOffset = itemIdx / armCount;
-      const p = (localOffset + tSec / getDefaultDurationForTemplate('blackhole')) % 1;
+      if (elapsedStream < 0) return;
+
+      const travel = initialWaveProgress + streamTravel - itemIdx / armCount;
+      if (travel < 0) return;
+
+      const p = travel % 1;
       const currentP = 1 - p;
 
       const r = R_START * currentP + R_END * (1 - currentP);
@@ -1817,9 +1842,11 @@ function renderBlackhole(
       const x = 800 + r * Math.cos(angle);
       const y = 450 + r * Math.sin(angle);
 
-      const chipSize = 68 + 32 * currentP; // 68px inner to 100px outer (Enlarged)
-      const opacity = Math.sin(currentP * Math.PI);
-      const alpha = Math.max(0.08, opacity);
+      const chipSize = 68 + 32 * currentP; // 68px inner to 100px outer
+      const entryFade = Math.min(1, p / 0.07);
+      const horizonFade = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.18) : 1;
+      const alpha = streamFadeIn * entryFade * horizonFade;
+      if (alpha <= 0.01) return;
 
       const imgKey = user.avatarUrl || user.login || `user-${idx}`;
 
@@ -1868,8 +1895,8 @@ function renderBlackhole(
     });
   });
 
-  // 4. Render Frameless Center Hub (Matching Revolve Editorial standard)
-  const numEase = easeOutCount(Math.min(1.0, tSec / 2.60));
+  // 4. Center Hub appears cleanly with 0 stars before avatars stream in and count starts incrementing
+  const numEase = easeOutCount(Math.max(0, Math.min(1.0, (tSec - countStartSec) / countDurSec)));
   const countVal = Math.round(data.stars * numEase);
   const countStr = countVal.toLocaleString();
   const repoFullName = data.owner ? `${data.owner}/${data.repo}` : data.repo;
@@ -1882,10 +1909,14 @@ function renderBlackhole(
   const avatarCenterY = avatarTop + avatarSz / 2;
   const avatarR = 36;
 
-  // Match BlackholeCard's 250ms delayed, 1.4s center hub entrance.
-  const hubProgress = Math.max(0, Math.min(1, (tSec - 0.25) / 1.4));
+  // Quick clean entrance right after the initial blank beat (0.08s -> 0.50s)
+  const hubProgress = Math.max(0, Math.min(1, (tSec - 0.08) / 0.42));
   const hubEase = cubicBezierEase(hubProgress, 0.16, 1, 0.3, 1);
-  const hubScale = 0.75 + 0.25 * hubEase;
+  if (hubEase <= 0.005) {
+    ctx.restore();
+    return;
+  }
+  const hubScale = 0.84 + 0.16 * hubEase;
   ctx.save();
   ctx.globalAlpha = hubEase;
   ctx.translate(cx, 450);
@@ -1974,6 +2005,7 @@ function renderBlackhole(
   ctx.letterSpacing = '0.28px';
   ctx.fillStyle = subColor;
   ctx.fillText('stars', startX + starSz + gap + countW + gap, rowCenterY + 30);
+  ctx.restore();
   ctx.restore();
   ctx.restore();
 }
