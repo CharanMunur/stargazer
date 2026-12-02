@@ -1,6 +1,6 @@
+import { StarIcon } from "../StarIcon";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Star } from '@keyline-icons/react/fill';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '../../data/sampleStargazers.json';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -250,7 +250,7 @@ export const ConstellationCard: React.FC<TemplateCardProps> = ({
             className="text-center"
           >
             <div className="flex items-center justify-center gap-3.5">
-              <Star className="w-14 h-14 fill-amber-400 text-amber-400 stroke-amber-400 shrink-0 -mt-1" />
+              <StarIcon className="w-14 h-14 shrink-0 -mt-1" />
               <p
                 className="text-[64px] font-bold tracking-tight flex items-baseline gap-3"
                 style={{ color: subTextColor }}

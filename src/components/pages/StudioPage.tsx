@@ -1,17 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sun, Moon, RefreshCcw, Download, Check } from '@keyline-icons/react';
-import {
-  MilestoneCard,
-  InfinityCard,
-  OrbitCard,
-  ConstellationCard,
-  SpotlightCard,
-  RevolveCard,
-  HyperdriveCard,
-  BlackholeCard,
-} from '../templates';
+import { ExportPreview, usePreviewAssets } from '../templates/ExportPreview';
 import type { TemplateData, StargazerUser } from '../templates/types';
-import { exportTemplateToVideo, exportTemplateToImage, getDefaultDurationForTemplate } from '@/lib/videoExporter';
+import { exportTemplateToVideo } from '@/lib/videoExporter';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -34,7 +25,7 @@ export default function StudioPage() {
   const [repo, setRepo] = useState('CharanMunur/Portfolio');
   const [template, setTemplate] = useState<TemplateId>('spotlight');
   const [previewReplayKey, setPreviewReplayKey] = useState(0);
-  const [format, setFormat] = useState<'png' | 'mp4'>('png');
+  const [format, setFormat] = useState<'png' | 'mp4'>('mp4');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const userCustomizedTheme = useRef(false);
 
@@ -113,7 +104,8 @@ export default function StudioPage() {
     }
   };
 
-  const cardContainerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const assets = usePreviewAssets(template, repoData, theme);
 
   const fetchGitHubData = async (
     targetRepo: string,
@@ -275,7 +267,7 @@ export default function StudioPage() {
   };
 
   const handleExport = async () => {
-    if (!cardContainerRef.current) return;
+    if (!canvasRef.current || !assets) return;
     setError(null);
     clearDownloadedTimeout();
     setDownloaded(false);
@@ -286,13 +278,7 @@ export default function StudioPage() {
     try {
       if (format === 'png') {
         setExportProgress({ percent: 30, text: 'Rendering 1600x900 image...' });
-        const dataUrl = await exportTemplateToImage({
-          template,
-          data: repoData,
-          theme,
-          width: 1600,
-          height: 900,
-        });
+        const dataUrl = canvasRef.current.toDataURL('image/png');
 
         const link = document.createElement('a');
         link.download = `${safeFilename}.png`;
@@ -306,8 +292,7 @@ export default function StudioPage() {
           template,
           data: repoData,
           theme,
-          durationSeconds: getDefaultDurationForTemplate(template),
-          fps: template === 'blackhole' ? 24 : 30,
+          assets,
           width: 1600,
           height: 900,
           onProgress: (p, text) => {
@@ -385,73 +370,14 @@ export default function StudioPage() {
           {/* Central Canvas Stage */}
           <div className="w-full aspect-[16/9] rounded-2xl border border-border bg-card shadow-xs overflow-hidden relative flex items-center justify-center">
             {/* Live Canvas */}
-            <div ref={cardContainerRef} key={`preview-${previewReplayKey}`} className="w-full aspect-[16/9] relative z-10">
-              {template === 'milestone' && (
-                <MilestoneCard
-                  key={`card-milestone-${theme}-${repoData.repo}`}
-                  data={repoData}
-                  theme={theme}
-                  animated
-                />
-              )}
-              {template === 'infinity' && (
-                <InfinityCard
-                  key={`card-infinity-${theme}-${repoData.repo}`}
-                  data={repoData}
-                  theme={theme}
-                  animated
-                />
-              )}
-              {template === 'orbit' && (
-                <OrbitCard
-                  key={`card-orbit-${theme}-${repoData.repo}`}
-                  data={repoData}
-                  theme={theme}
-                  animated
-                />
-              )}
-              {template === 'constellation' && (
-                <ConstellationCard
-                  key={`card-constellation-${theme}-${repoData.repo}`}
-                  data={repoData}
-                  theme={theme}
-                  animated
-                />
-              )}
-              {template === 'spotlight' && (
-                <SpotlightCard
-                  key={`card-spotlight-${theme}-${repoData.repo}`}
-                  data={repoData}
-                  theme={theme}
-                  animated
-                />
-              )}
-              {template === 'revolve' && (
-                <RevolveCard
-                  key={`card-revolve-${theme}-${repoData.repo}`}
-                  data={repoData}
-                  theme={theme}
-                  animated
-                />
-              )}
-              {template === 'hyperdrive' && (
-                <HyperdriveCard
-                  key={`card-hyperdrive-${theme}-${repoData.repo}`}
-                  data={repoData}
-                  theme={theme}
-                  animated
-                />
-              )}
-              {template === 'blackhole' && (
-                <BlackholeCard
-                  key={`card-blackhole-${theme}-${repoData.repo}`}
-                  data={repoData}
-                  theme={theme}
-                  animated
-                />
-              )}
-            </div>
+            {assets ? (
+              <ExportPreview canvasRef={canvasRef} template={template} data={repoData} theme={theme}
+                assets={assets} animated={format === 'mp4'} paused={exporting} replay={previewReplayKey} />
+            ) : (
+              <span role="status" className="text-sm text-muted-foreground">Loading preview…</span>
+            )}
 
+            {format === 'mp4' && assets && (
             <button
               type="button"
               onClick={() => setPreviewReplayKey((key) => key + 1)}
@@ -461,6 +387,7 @@ export default function StudioPage() {
             >
               <RefreshCcw className="h-4 w-4" />
             </button>
+            )}
           </div>
         </div>
 
@@ -609,7 +536,7 @@ export default function StudioPage() {
         <div className="lg:col-start-1 lg:row-start-2">
           <button
             type="button"
-            disabled={exporting || loading}
+            disabled={exporting || loading || !assets}
             onClick={handleExport}
             className="flex w-full min-h-11 py-2.5 px-5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -664,7 +591,6 @@ export default function StudioPage() {
 
 function BrowseTemplateCard({
   template,
-  theme,
   onClick,
 }: {
   template: (typeof templatesData)[number];

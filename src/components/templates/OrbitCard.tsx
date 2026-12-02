@@ -1,22 +1,9 @@
+import { StarIcon } from "../StarIcon";
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '../../data/sampleStargazers.json';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-// 5-point yellow star matching Go drawYellowStar
-const YellowStar: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="#FACC15"
-    stroke="#EAB308"
-    strokeWidth="1.2"
-    style={{ width: `${size}px`, height: `${size}px` }}
-    aria-hidden="true"
-  >
-    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-  </svg>
-);
 
 // Exact Go easeOutBack formula with elastic overshoot (s = 1.35)
 function easeOutBack(t: number, s = 1.35): number {
@@ -246,7 +233,7 @@ export const OrbitCard: React.FC<TemplateCardProps> = ({
                   className="flex items-center justify-center"
                   style={{ marginTop: `${Math.max(14, 20 * item.scale)}px` }}
                 >
-                  <YellowStar size={starSize * 2} />
+                  <StarIcon size={starSize * 2} />
                 </div>
               </div>
             );
@@ -272,7 +259,7 @@ export const OrbitCard: React.FC<TemplateCardProps> = ({
         {/* 3. Bottom-Right Star Count: ★ "N stars" in Primary Coral Accent (#E87443) */}
         <div className="absolute right-[140px] bottom-[80px] flex items-center gap-[18px] z-20">
           <div className="shrink-0 -mt-[4px]">
-            <YellowStar size={88} />
+            <StarIcon size={88} />
           </div>
           <div className="flex items-baseline gap-[12px]">
             <span

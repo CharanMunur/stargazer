@@ -1,3 +1,4 @@
+import { StarIcon } from "../StarIcon";
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { TemplateCardProps } from './types';
@@ -6,20 +7,6 @@ import { AnimatedNumber } from './AnimatedNumber';
 import { INFINITY_COUNT_DURATION_MS, getInfinityScrollOffset } from '@/lib/countEasing';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-// Exact 5-point star matching Go drawYellowStar
-const YellowStar: React.FC<{ className?: string }> = ({ className = 'w-7 h-7' }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="#FACC15"
-    stroke="#EAB308"
-    strokeWidth="1.2"
-    className={className}
-    aria-hidden="true"
-  >
-    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-  </svg>
-);
 
 export const InfinityCard: React.FC<TemplateCardProps> = ({
   data,
@@ -179,7 +166,7 @@ export const InfinityCard: React.FC<TemplateCardProps> = ({
 
                 {/* 5-pointed Yellow Star centered directly under avatar at y + 26px */}
                 <div className="mt-[26px] flex items-center justify-center">
-                  <YellowStar className="w-[30px] h-[30px]" />
+                  <StarIcon className="w-[30px] h-[30px]" />
                 </div>
               </div>
             ))}
@@ -209,7 +196,7 @@ export const InfinityCard: React.FC<TemplateCardProps> = ({
           transition={{ duration: 0.6, delay: 0.2, ease: 'easeOut' }}
           className="absolute right-[140px] bottom-[80px] flex items-center gap-[18px]"
         >
-          <YellowStar className="w-[88px] h-[88px] shrink-0 -mt-[4px]" />
+          <StarIcon className="w-[88px] h-[88px] shrink-0 -mt-[4px]" />
           <div className="flex items-baseline gap-[10px]">
             <span
               className="text-[130px] font-bold leading-none tracking-tight"

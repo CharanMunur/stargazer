@@ -1,3 +1,4 @@
+import { STAR_COLOR, STAR_PATH } from './starIcon';
 import type { TemplateData } from '../components/templates/types';
 import sampleStargazers from '../data/sampleStargazers.json';
 import { LAUREL_LEAF_PATHS } from './laurelPaths';
@@ -6,6 +7,13 @@ import {
   easeOutCount,
   getInfinityScrollOffset,
 } from './countEasing';
+import {
+  renderConstellation,
+  renderDither,
+  renderCascade,
+  renderConfetti,
+  type ExtraRendererHelpers,
+} from './newTemplateRenderers';
 
 export type TemplateType =
   | 'spotlight'
@@ -15,14 +23,23 @@ export type TemplateType =
   | 'orbit'
   | 'constellation'
   | 'hyperdrive'
-  | 'blackhole';
+  | 'blackhole'
+  | 'dither'
+  | 'cascade'
+  | 'confetti';
+
+export const TEMPLATE_FPS = 60;
+
+export function getDefaultDurationForTemplate(template: TemplateType) {
+  return template === 'blackhole' ? 16 : 8;
+}
 
 export interface ScatterPoint {
   x: number;
   y: number;
   size: number;
   baseAlpha: number;
-  blur: number;
+  revealAt: number;
   phase: number;
   stargazerIndex: number;
 }
@@ -129,8 +146,6 @@ function generateConstellationPoints(
 
     const distFromCenter = Math.hypot(x - centerX, y - centerY);
     const normDist = Math.min(1.0, Math.max(0.0, (distFromCenter - 200.0) / 600.0));
-    const blurAmount = Math.max(0, (1.0 - normDist) * 5.0);
-    const blur = blurAmount >= 0.5 ? Number(blurAmount.toFixed(1)) : 0;
     const baseAlpha = Number((0.65 + 0.35 * Math.pow(normDist, 0.8)).toFixed(2));
     const phase = (points.length * 1.5) % (Math.PI * 2);
 
@@ -139,7 +154,7 @@ function generateConstellationPoints(
       y,
       size,
       baseAlpha,
-      blur,
+      revealAt: 0.08 + distFromCenter / 760,
       phase,
       stargazerIndex: points.length % Math.max(1, stargazerCount),
     });
@@ -165,13 +180,11 @@ export async function preloadTemplateAssets(
   data: TemplateData,
   theme: 'dark' | 'light'
 ): Promise<PreloadedAssets> {
-  if (typeof document !== 'undefined' && document.fonts) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // ignore
-    }
-  }
+  // Canvas text does not trigger loading a CSS font face on its own.
+  const fonts = Promise.allSettled([
+    document.fonts.load('400 16px "DM Sans"'),
+    document.fonts.load('700 16px "DM Sans"'),
+  ]);
 
   const avatarImages = new Map<string, HTMLImageElement>();
 
@@ -197,6 +210,12 @@ export async function preloadTemplateAssets(
     avatarUrls = sourceStargazers.slice(0, 36).map((s) => s.avatarUrl).filter(Boolean);
   } else if (template === 'blackhole') {
     avatarUrls = sourceStargazers.slice(0, 48).map((s) => s.avatarUrl).filter(Boolean);
+  } else if (template === 'dither') {
+    avatarUrls = sourceStargazers.slice(0, 54).map((s) => s.avatarUrl).filter(Boolean);
+  } else if (template === 'cascade') {
+    avatarUrls = sourceStargazers.slice(0, 28).map((s) => s.avatarUrl).filter(Boolean);
+  } else if (template === 'confetti') {
+    avatarUrls = sourceStargazers.slice(0, 54).map((s) => s.avatarUrl).filter(Boolean);
   }
 
   const [leafImg, ownerImg, ...loadedAvatars] = await Promise.all([
@@ -205,6 +224,7 @@ export async function preloadTemplateAssets(
     ...avatarUrls.map((u) => loadImage(u, 2500)),
   ]);
 
+  await fonts;
   avatarUrls.forEach((url, i) => {
     const img = loadedAvatars[i];
     if (img) avatarImages.set(url, img);
@@ -246,6 +266,19 @@ function easeOutBack(t: number, s = 1.35): number {
   return 1.0 + (s + 1.0) * Math.pow(tNorm, 3) + s * Math.pow(tNorm, 2);
 }
 
+function ellipsize(ctx: CanvasRenderingContext2D, text: string, width: number) {
+  if (ctx.measureText(text).width <= width) return text;
+  const characters = Array.from(text);
+  let lo = 0;
+  let hi = characters.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (ctx.measureText(characters.slice(0, mid).join('') + '…').width <= width) lo = mid;
+    else hi = mid - 1;
+  }
+  return characters.slice(0, lo).join('') + '…';
+}
+
 function drawSpacedText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -266,42 +299,17 @@ function drawSpacedText(
   }
 }
 
-// Exact 5-point star polygon matching SVG & Lucide Star geometry
-function drawStar(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  r: number,
-  fillColor = '#FACC15',
-  strokeColor = '#EAB308',
-  strokeWidth?: number
-) {
-  ctx.save();
-  ctx.beginPath();
-  const points = 5;
-  const step = Math.PI / points;
-  const innerR = r * 0.485;
-  for (let i = 0; i < 2 * points; i++) {
-    const currR = i % 2 === 0 ? r : innerR;
-    const angle = i * step - Math.PI / 2;
-    const x = cx + currR * Math.cos(angle);
-    const y = cy + currR * Math.sin(angle);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fillStyle = fillColor;
-  ctx.fill();
-  ctx.strokeStyle = strokeColor;
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = strokeWidth !== undefined ? strokeWidth : Math.max(1.2, r * 0.08);
-  ctx.stroke();
-  ctx.restore();
-}
+// Cache the same 24-unit path used by the GitHub counter and live templates.
+let starPath: Path2D | undefined;
 
-// Backwards-compat wrapper
-function drawYellowStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  drawStar(ctx, cx, cy, r, '#FACC15', '#EAB308');
+function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number) {
+  starPath ??= new Path2D(STAR_PATH);
+  ctx.save();
+  ctx.translate(cx - radius, cy - radius);
+  ctx.scale(radius / 12, radius / 12);
+  ctx.fillStyle = STAR_COLOR;
+  ctx.fill(starPath);
+  ctx.restore();
 }
 
 function drawRoundedRect(
@@ -412,7 +420,7 @@ function renderCounter(
   ctx: CanvasRenderingContext2D,
   data: TemplateData,
   theme: 'dark' | 'light',
-  progress: number,
+  tSec: number,
   assets: PreloadedAssets
 ) {
   const isDark = theme === 'dark';
@@ -425,13 +433,13 @@ function renderCounter(
   ctx.fillRect(0, 0, width, height);
 
   // Easing calculations
-  const tTitle = Math.min(1, progress / 0.25);
+  const tTitle = Math.min(1, tSec / 0.5);
   const easeTitle = easeOut(tTitle);
   const titleYOffset = 20 * (1 - easeTitle);
 
   // Classical Laurel Leaves flanking the title at x = 100 and x = 1380
   if (assets.leafImg && easeTitle > 0) {
-    const leafY = 60 + 15 * (1 - easeTitle);
+    const leafY = 60 + 15 * (1 - easeOut(tSec / 0.6));
     drawLaurel(ctx, assets.leafImg, 100, leafY, 120, 250, true, easeTitle);
     drawLaurel(ctx, assets.leafImg, 1380, leafY, 120, 250, false, easeTitle);
   }
@@ -446,18 +454,18 @@ function renderCounter(
     ctx.font = `400 34px 'DM Sans', sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    drawSpacedText(ctx, 'STARGAZERS · 2026', 800, 135 + titleYOffset, 7.5);
+    drawSpacedText(ctx, 'STARGAZERS · 2026', 800, 115.5 + titleYOffset, 7.5);
 
     // Title: owner/repo
     ctx.fillStyle = isDark ? '#F5EDE7' : '#111111';
     ctx.font = `bold 88px 'DM Sans', sans-serif`;
+    ctx.letterSpacing = '-2.2px';
     const repoTitle = data.owner ? `${data.owner}/${data.repo}` : data.repo;
-    ctx.fillText(repoTitle, 800, 225 + titleYOffset);
+    ctx.fillText(ellipsize(ctx, repoTitle, 1080), 800, 212 + titleYOffset);
     ctx.restore();
   }
 
   // Counters: Stars (400), Forks (800), Days (1200)
-  const tSec = progress * 8.0;
   const tCount = Math.max(0, Math.min(1, (tSec - 0.15) / 0.60));
   const easeCount = easeOut(tCount);
   const countYOffset = 15 * (1 - easeCount);
@@ -474,9 +482,10 @@ function renderCounter(
     // Big numbers at y = 475
     ctx.fillStyle = isDark ? '#F5EDE7' : '#111111';
     ctx.font = `400 160px 'DM Sans', sans-serif`;
+    ctx.letterSpacing = '-4px';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const numY = 475 + countYOffset;
+    const numY = 430 + countYOffset;
     ctx.fillText(curStars.toLocaleString(), 400, numY);
     ctx.fillText(curForks.toLocaleString(), 800, numY);
     ctx.fillText(curDays.toLocaleString(), 1200, numY);
@@ -484,7 +493,8 @@ function renderCounter(
     // Labels: STARS, FORKS, DAYS at y = 575
     ctx.fillStyle = isDark ? '#8A7E78' : '#888888';
     ctx.font = `400 26px 'DM Sans', sans-serif`;
-    const labelY = 575 + countYOffset;
+    ctx.letterSpacing = '0px';
+    const labelY = 549.5 + countYOffset;
     drawSpacedText(ctx, 'STARS', 400, labelY, 9);
     drawSpacedText(ctx, 'FORKS', 800, labelY, 9);
     drawSpacedText(ctx, 'DAYS', 1200, labelY, 9);
@@ -505,9 +515,9 @@ function renderCounter(
   // Math matching MilestoneCard.tsx
   // totalGridWidth = 8 * 120 + 7 * 44 = 1268px, gridStartX = (1600 - 1268)/2 = 166px
   const startX = 166 + 60; // 226px center
-  const startY = 615 + 60; // 675px center
+  const startY = 615 + 66;
   const stepX = 120 + 44;  // 164px
-  const stepY = 120 + 26;  // 146px
+  const stepY = 132 + 26;
 
   for (let i = 0; i < 16; i++) {
     const startDelay = 0.25 + i * 0.03;
@@ -557,7 +567,7 @@ function renderTicker(
   ctx: CanvasRenderingContext2D,
   data: TemplateData,
   theme: 'dark' | 'light',
-  progress: number,
+  tSec: number,
   assets: PreloadedAssets
 ) {
   const isDark = theme === 'dark';
@@ -587,6 +597,7 @@ function renderTicker(
   );
 
   ctx.font = `400 56px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-1.4px';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   const ownerPrefix = data.owner ? `${data.owner} / ` : '';
@@ -595,6 +606,7 @@ function renderTicker(
   const ownerW = ctx.measureText(ownerPrefix).width;
 
   ctx.font = `bold 56px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-1.4px';
   ctx.fillStyle = isDark ? '#F5EDE7' : '#000000';
   ctx.fillText(data.repo, headerX + 112 + ownerW, headerY + 45);
   ctx.restore();
@@ -611,7 +623,6 @@ function renderTicker(
   }
 
   // Uniform avatar size: 160px diameter (r = 80), gap 60px -> pitch 220px
-  const tSec = progress * 8.0;
   const baseAvatarRadius = 80;
   const pitch = 220;
   const totalWidth = count * pitch;
@@ -629,7 +640,7 @@ function renderTicker(
     const img = u.avatarUrl ? assets.avatarImages.get(u.avatarUrl) : undefined;
 
     drawCircularAvatar(ctx, img, u.login, rawX, avatarCenterY, baseAvatarRadius, ringCol, 3);
-    drawStar(ctx, rawX, starCenterY, 15, '#FACC15', '#EAB308', 1.2);
+    drawStar(ctx, rawX, starCenterY, 15);
   }
 
   // Soft Left & Right edge gradient fades across marquee container (y: 280 to 560)
@@ -653,10 +664,15 @@ function renderTicker(
   const numStr = curStars.toLocaleString();
 
   ctx.save();
+  const reveal = easeOut((tSec - 0.2) / 0.6);
+  ctx.globalAlpha = reveal;
+  ctx.translate(0, 20 * (1 - reveal));
   ctx.font = `bold 130px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-3.25px';
   const wNum = ctx.measureText(numStr).width;
 
   ctx.font = `400 90px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0px';
   const wLabel = ctx.measureText('stars').width;
 
   const starSz = 88;
@@ -666,15 +682,17 @@ function renderTicker(
   const startX = width - 140 - totalW;
   const baselineY = 800;
 
-  drawStar(ctx, startX + starSz / 2, baselineY - 46, starSz / 2, '#FACC15', '#EAB308');
+  drawStar(ctx, startX + starSz / 2, baselineY - 46, starSz / 2);
 
   ctx.font = `bold 130px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-3.25px';
   ctx.fillStyle = isDark ? '#F5EDE7' : '#000000';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(numStr, startX + starSz + starGap, baselineY);
 
   ctx.font = `400 90px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0px';
   ctx.fillStyle = isDark ? '#B8AAA3' : '#000000';
   ctx.fillText('stars', startX + starSz + starGap + wNum + labelGap, baselineY);
   ctx.restore();
@@ -687,7 +705,7 @@ function renderOrbit(
   ctx: CanvasRenderingContext2D,
   data: TemplateData,
   theme: 'dark' | 'light',
-  progress: number,
+  tSec: number,
   assets: PreloadedAssets
 ) {
   const isDark = theme === 'dark';
@@ -700,7 +718,7 @@ function renderOrbit(
   ctx.fillRect(0, 0, width, height);
 
   // Ambient radial glow matching OrbitCard.tsx (center 800, 432)
-  const glow = ctx.createRadialGradient(800, 432, 0, 800, 432, 580);
+  const glow = ctx.createRadialGradient(800, 432, 0, 800, 432, Math.hypot(800, 468));
   if (isDark) {
     glow.addColorStop(0, 'rgba(232, 116, 67, 0.18)');
     glow.addColorStop(0.3, 'rgba(242, 200, 121, 0.07)');
@@ -731,6 +749,7 @@ function renderOrbit(
   );
 
   ctx.font = `400 52px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-1.3px';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   const ownerPrefix = data.owner ? `${data.owner} / ` : '';
@@ -739,6 +758,7 @@ function renderOrbit(
   const ownerW = ctx.measureText(ownerPrefix).width;
 
   ctx.font = `bold 52px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-1.3px';
   ctx.fillStyle = isDark ? '#F5EDE7' : '#000000';
   ctx.fillText(data.repo, headerX + 112 + ownerW, headerY + 45);
   ctx.restore();
@@ -761,7 +781,6 @@ function renderOrbit(
   const spacing = 240.0;
 
   // Elastic overshoot & bounce back (2.4s sweep matching OrbitCard.tsx)
-  const tSec = progress * 8.0;
   const pNorm = Math.min(1.0, tSec / 2.40);
   const easeT = easeOutBack(pNorm, 1.35);
   const maxScroll = (count - 1) * spacing;
@@ -826,7 +845,7 @@ function renderOrbit(
     // Gold Star badge centered under avatar
     const starRadius = 14 * item.scale;
     const starY = item.y + r + Math.max(14, 20 * item.scale) + starRadius;
-    drawStar(ctx, item.x, starY, starRadius, '#FACC15', '#EAB308', 1.2);
+    drawStar(ctx, item.x, starY, starRadius);
   }
 
   // Edge gradient fades (y: 260 to 600)
@@ -850,9 +869,11 @@ function renderOrbit(
 
   ctx.save();
   ctx.font = `bold 130px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-3.25px';
   const wNum = ctx.measureText(numStr).width;
 
   ctx.font = `400 90px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0px';
   const wLabel = ctx.measureText('stars').width;
 
   const starSz = 88;
@@ -862,187 +883,20 @@ function renderOrbit(
   const startX = width - 140 - totalW;
   const baselineY = 800;
 
-  drawStar(ctx, startX + starSz / 2, baselineY - 46, starSz / 2, '#FACC15', '#EAB308');
+  drawStar(ctx, startX + starSz / 2, baselineY - 46, starSz / 2);
 
   ctx.font = `bold 130px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-3.25px';
   ctx.fillStyle = '#E87443';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(numStr, startX + starSz + starGap, baselineY);
 
   ctx.font = `400 90px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0px';
   ctx.fillStyle = isDark ? '#F5EDE7' : '#000000';
   ctx.fillText('stars', startX + starSz + starGap + wNum + labelGap, baselineY);
   ctx.restore();
-}
-
-// -------------------------------------------------------------
-// TEMPLATE 4: CONSTELLATION - Precise match with ConstellationCard.tsx
-// -------------------------------------------------------------
-function renderConstellation(
-  ctx: CanvasRenderingContext2D,
-  data: TemplateData,
-  theme: 'dark' | 'light',
-  progress: number,
-  assets: PreloadedAssets
-) {
-  const isDark = theme === 'dark';
-  const width = 1600;
-  const height = 900;
-
-  // Background
-  const bgColor = isDark ? '#0F0E10' : '#FFFFFF';
-  ctx.fillStyle = bgColor;
-  ctx.fillRect(0, 0, width, height);
-
-  const tSec = progress * 8.0;
-  const allStargazers =
-    data.stargazers && data.stargazers.length > 0
-      ? data.stargazers
-      : sampleStargazers;
-  const points = assets.constellationPoints || [];
-
-  // Draw scatter avatars popping in one by one organically matching ConstellationCard.tsx
-  for (let idx = 0; idx < points.length; idx++) {
-    const pt = points[idx];
-    const startDelay = (idx / (points.length || 1)) * 0.70;
-    const fadeProgress = Math.max(0, Math.min(1, (tSec - startDelay) / 0.40));
-    if (fadeProgress <= 0) continue;
-
-    const curScale = 0.3 + 0.7 * easeOut(fadeProgress);
-    const alpha = pt.baseAlpha * easeOut(fadeProgress);
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    if (pt.blur > 0.3) {
-      ctx.filter = `blur(${pt.blur}px)`;
-    } else {
-      ctx.filter = 'none';
-    }
-
-    const u = allStargazers[pt.stargazerIndex % allStargazers.length] || { login: 'star', avatarUrl: '' };
-    const img = u.avatarUrl ? assets.avatarImages.get(u.avatarUrl) : undefined;
-    const r = (pt.size / 2) * curScale;
-
-    drawCircularAvatar(
-      ctx,
-      img,
-      u.login,
-      pt.x,
-      pt.y,
-      r,
-      isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)',
-      2
-    );
-    ctx.filter = 'none';
-    ctx.restore();
-  }
-
-  // Soft Radial Fade Backdrop behind Main Content (ellipse 920px x 500px at 800, 450)
-  const centerX = 800;
-  const centerY = 450;
-  const backdropAlpha = Math.max(0, Math.min(1, tSec / 0.50));
-
-  ctx.save();
-  ctx.globalAlpha = backdropAlpha;
-  ctx.translate(centerX, centerY);
-  ctx.scale(1.84, 1.0);
-  const fadeGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 270);
-  if (isDark) {
-    fadeGrad.addColorStop(0, 'rgba(15, 14, 16, 0.98)');
-    fadeGrad.addColorStop(0.25, 'rgba(15, 14, 16, 0.92)');
-    fadeGrad.addColorStop(0.5, 'rgba(15, 14, 16, 0.75)');
-    fadeGrad.addColorStop(0.75, 'rgba(15, 14, 16, 0.35)');
-    fadeGrad.addColorStop(0.9, 'rgba(15, 14, 16, 0.08)');
-    fadeGrad.addColorStop(1, 'rgba(15, 14, 16, 0)');
-  } else {
-    fadeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-    fadeGrad.addColorStop(0.25, 'rgba(255, 255, 255, 0.92)');
-    fadeGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.75)');
-    fadeGrad.addColorStop(0.75, 'rgba(255, 255, 255, 0.35)');
-    fadeGrad.addColorStop(0.9, 'rgba(255, 255, 255, 0.08)');
-    fadeGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  }
-  ctx.fillStyle = fadeGrad;
-  ctx.beginPath();
-  ctx.arc(0, 0, 270, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Center Content: Mascot Avatar (362px), Title (468px), Star Count (560px)
-  // 1. Center mascot avatar (108px)
-  const pMascot = Math.max(0, Math.min(1, (tSec - 0.20) / 0.50));
-  if (pMascot > 0) {
-    const easeMascot = easeOut(pMascot);
-    ctx.save();
-    ctx.globalAlpha = easeMascot;
-    const mascotScale = 0.8 + 0.2 * easeMascot;
-    drawCircularAvatar(
-      ctx,
-      assets.ownerImg || undefined,
-      data.owner,
-      centerX,
-      362,
-      54 * mascotScale,
-      isDark ? '#342A27' : '#E2E8F0',
-      3
-    );
-    ctx.restore();
-  }
-
-  // 2. Title: owner / repo
-  const pTitle = Math.max(0, Math.min(1, (tSec - 0.30) / 0.50));
-  if (pTitle > 0) {
-    const easeTitle = easeOut(pTitle);
-    ctx.save();
-    ctx.globalAlpha = easeTitle;
-    const titleY = 468 + 15 * (1 - easeTitle);
-    const repoFullName = data.owner ? `${data.owner}/${data.repo}` : data.repo;
-    ctx.font = `bold 72px 'DM Sans', sans-serif`;
-    ctx.fillStyle = isDark ? '#F5EDE7' : '#050505';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(repoFullName, centerX, titleY);
-    ctx.restore();
-  }
-
-  // 3. Star count with Amber Lucide-style star icon
-  const pCount = Math.max(0, Math.min(1, (tSec - 0.40) / 0.50));
-  if (pCount > 0) {
-    const easeCount = easeOut(pCount);
-    ctx.save();
-    ctx.globalAlpha = easeCount;
-    const countY = 560 + 15 * (1 - easeCount);
-    const curStars = Math.round(1 + easeOutCount(Math.min(1.0, tSec / 2.20)) * (data.stars - 1));
-    const starCountStr = curStars.toLocaleString();
-
-    ctx.font = `bold 64px 'DM Sans', sans-serif`;
-    const numW = ctx.measureText(starCountStr).width;
-    ctx.font = `500 44px 'DM Sans', sans-serif`;
-    const labelW = ctx.measureText('stars').width;
-
-    const starRadius = 28; // 56px size matching w-14 h-14
-    const starGap = 14;
-    const textGap = 12;
-    const totalW = starRadius * 2 + starGap + numW + textGap + labelW;
-    const startX = centerX - totalW / 2;
-
-    // Amber Star Icon
-    drawStar(ctx, startX + starRadius, countY - 2, starRadius, '#FBBF24', '#F59E0B', 1.5);
-
-    // Number
-    ctx.font = `bold 64px 'DM Sans', sans-serif`;
-    ctx.fillStyle = isDark ? '#B8AAA3' : '#555555';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(starCountStr, startX + starRadius * 2 + starGap, countY + 20);
-
-    // "stars" label
-    ctx.font = `500 44px 'DM Sans', sans-serif`;
-    ctx.fillStyle = isDark ? 'rgba(245, 237, 231, 0.65)' : 'rgba(5, 5, 5, 0.55)';
-    ctx.fillText('stars', startX + starRadius * 2 + starGap + numW + textGap, countY + 20);
-    ctx.restore();
-  }
 }
 
 // -------------------------------------------------------------
@@ -1052,7 +906,7 @@ function renderSpotlight(
   ctx: CanvasRenderingContext2D,
   data: TemplateData,
   theme: 'dark' | 'light',
-  progress: number,
+  tSec: number,
   assets: PreloadedAssets
 ) {
   const width = 1600;
@@ -1079,7 +933,6 @@ function renderSpotlight(
   ctx.restore();
 
   // 1. Center Title at Y = 350
-  const tSec = progress * 8.0;
   const tTitle = Math.max(0, Math.min(1, (tSec - 0.20) / 0.55));
   if (tTitle > 0) {
     const easeTitle = easeOut(tTitle);
@@ -1088,10 +941,11 @@ function renderSpotlight(
     ctx.save();
     ctx.globalAlpha = easeTitle;
     ctx.font = `bold 76px 'DM Sans', sans-serif`;
+    ctx.letterSpacing = '-1.9px';
     ctx.fillStyle = isDark ? '#F5EDE7' : '#050505';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(repoFullName, 800, titleY);
+    ctx.fillText(ellipsize(ctx, repoFullName, 1168), 800, titleY);
     ctx.restore();
   }
 
@@ -1110,8 +964,10 @@ function renderSpotlight(
     ctx.scale(countScale, countScale);
 
     ctx.font = `bold 120px 'DM Sans', sans-serif`;
+    ctx.letterSpacing = '-3px';
     const countW = ctx.measureText(countStr).width;
     ctx.font = `500 44px 'DM Sans', sans-serif`;
+    ctx.letterSpacing = '1.1px';
     const labelW = ctx.measureText('stargazers').width;
 
     const starRadius = 40; // 80px size matching w-20 h-20
@@ -1121,10 +977,11 @@ function renderSpotlight(
     const startX = -totalGroupW / 2;
 
     // Amber Star Icon
-    drawStar(ctx, startX + starRadius, -4, starRadius, '#FBBF24', '#F59E0B', 1.8);
+    drawStar(ctx, startX + starRadius, -4, starRadius);
 
     // Number
     ctx.font = `bold 120px 'DM Sans', sans-serif`;
+    ctx.letterSpacing = '-3px';
     ctx.fillStyle = isDark ? '#F5EDE7' : '#050505';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -1132,6 +989,7 @@ function renderSpotlight(
 
     // "stargazers"
     ctx.font = `500 44px 'DM Sans', sans-serif`;
+    ctx.letterSpacing = '1.1px';
     ctx.fillStyle = isDark ? '#A1958D' : '#64748B';
     ctx.fillText('stargazers', startX + starRadius * 2 + starGap + countW + textGap, 36);
     ctx.restore();
@@ -1232,7 +1090,7 @@ function renderRevolve(
   ctx: CanvasRenderingContext2D,
   data: TemplateData,
   theme: 'dark' | 'light',
-  progress: number,
+  tSec: number,
   assets: PreloadedAssets
 ) {
   const W = 1600;
@@ -1247,7 +1105,7 @@ function renderRevolve(
   ctx.fillRect(0, 0, W, H);
 
   // Radial glow matching RevolveCard.tsx
-  const grd = ctx.createRadialGradient(CX, CY, 0, CX, CY, 480);
+  const grd = ctx.createRadialGradient(CX, CY, 0, CX, CY, Math.hypot(CX, CY));
   if (isDark) {
     grd.addColorStop(0, 'rgba(168,85,247,0.28)');
     grd.addColorStop(0.28, 'rgba(139,92,246,0.12)');
@@ -1270,7 +1128,6 @@ function renderRevolve(
     [17, 830, 86, 90, true, (22.5 * Math.PI) / 180],
   ];
 
-  const tSec = progress * 8.0;
   const allStargazers =
     data.stargazers && data.stargazers.length > 0 ? data.stargazers : sampleStargazers;
 
@@ -1354,8 +1211,8 @@ function renderRevolve(
 
   // Center Hub matching RevolveCard.tsx flex layout
   // Center Y: avatar center at 353.5px, repo name at 478px, star count row at 576px
-  const pCenter = Math.min(1.0, tSec / 0.60);
-  const easeCenter = easeOut(pCenter);
+  const pCenter = Math.min(1, tSec / 0.7);
+  const easeCenter = cubicBezierEase(pCenter, 0.16, 1, 0.3, 1);
   const centerScale = 0.8 + 0.2 * easeCenter;
 
   ctx.save();
@@ -1363,13 +1220,6 @@ function renderRevolve(
   ctx.translate(CX, CY);
   ctx.scale(centerScale, centerScale);
   ctx.translate(-CX, -CY);
-
-  // Center purple halo
-  const halo = ctx.createRadialGradient(CX, CY, 0, CX, CY, 110);
-  halo.addColorStop(0, isDark ? 'rgba(168,85,247,0.35)' : 'rgba(192,132,252,0.32)');
-  halo.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = halo;
-  ctx.fillRect(CX - 110, CY - 110, 220, 220);
 
   // 1. Owner Avatar: 160x160 with 36px rounded corners at Y = 273.5
   const avatarSz = 160;
@@ -1401,7 +1251,11 @@ function renderRevolve(
     ctx.font = `bold 60px 'DM Sans', sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText((data.repo ? data.repo.charAt(0).toUpperCase() : '★'), CX, avatarCenterY);
+    if (data.repo) {
+      ctx.fillText(data.repo.charAt(0).toUpperCase(), CX, avatarCenterY);
+    } else {
+      drawStar(ctx, CX, avatarCenterY, 30);
+    }
   }
   ctx.restore();
 
@@ -1409,6 +1263,7 @@ function renderRevolve(
   const repoFullName = data.owner ? `${data.owner}/${data.repo}` : data.repo;
   ctx.save();
   ctx.font = `800 46px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-1.15px';
   ctx.fillStyle = isDark ? '#F5EDE7' : '#0F0E10';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1422,8 +1277,10 @@ function renderRevolve(
 
   ctx.save();
   ctx.font = `900 100px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-4px';
   const countW = ctx.measureText(countStr).width;
   ctx.font = `500 28px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0.28px';
   const labelW = ctx.measureText('stars').width;
 
   const starSz = 76;
@@ -1433,10 +1290,11 @@ function renderRevolve(
   const rowCenterY = 576;
 
   // Star icon
-  drawStar(ctx, startX + starSz / 2, rowCenterY - 4, starSz / 2, '#FACC15', '#EAB308', 1.5);
+  drawStar(ctx, startX + starSz / 2, rowCenterY - 4, starSz / 2);
 
   // Count
   ctx.font = `900 100px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-4px';
   ctx.fillStyle = isDark ? '#F5EDE7' : '#0F0E10';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -1444,6 +1302,7 @@ function renderRevolve(
 
   // "stars" label
   ctx.font = `500 28px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0.28px';
   ctx.fillStyle = isDark ? '#A1958D' : '#64748B';
   ctx.fillText('stars', startX + starSz + gap + countW + gap, rowCenterY + 30);
   ctx.restore();
@@ -1458,7 +1317,7 @@ function renderHyperdrive(
   ctx: CanvasRenderingContext2D,
   data: TemplateData,
   theme: 'dark' | 'light',
-  progress: number,
+  tSec: number,
   assets: PreloadedAssets
 ) {
   const isDark = theme === 'dark';
@@ -1467,9 +1326,6 @@ function renderHyperdrive(
   const cx = 800;
   const cy = 450;
 
-  // Hyperdrive duration is 8.0s; convert progress (0..1) to actual elapsed seconds
-  const totalDuration = 8.0;
-  const timeSec = progress * totalDuration;
 
   // 1. Background Fill: Obsidian in Dark, Warm Stone in Light matching HyperdriveCard.tsx
   const bgColor = isDark ? '#0D0C12' : '#F5F4F1';
@@ -1506,7 +1362,7 @@ function renderHyperdrive(
 
     const speed = 0.3 + (i % 5) * 0.05;
     const initialProgress = (i * (1 / beamCount)) % 1;
-    const p = (initialProgress + timeSec * speed) % 1;
+    const p = (initialProgress + tSec * speed) % 1;
 
     const baseLength = 140 + (i % 4) * 70;
     const length = baseLength * (0.3 + Math.pow(p, 1.4) * 1.5);
@@ -1547,7 +1403,7 @@ function renderHyperdrive(
   ctx.save();
   const ringCount = 3;
   for (let k = 0; k < ringCount; k++) {
-    const ringP = (k / ringCount + timeSec * 0.18) % 1;
+    const ringP = (k / ringCount + tSec * 0.18) % 1;
     const r = 70 + Math.pow(ringP, 1.6) * 1000;
 
     let ringAlpha = 0;
@@ -1573,7 +1429,7 @@ function renderHyperdrive(
   for (let s = 0; s < 32; s++) {
     const sAngle = (s / 32) * Math.PI * 2 + ((s * 23) % 9) * 0.08;
     const sSpeed = 0.45 + (s % 4) * 0.08;
-    const sP = ((s * (1 / 32)) + timeSec * sSpeed) % 1;
+    const sP = ((s * (1 / 32)) + tSec * sSpeed) % 1;
     const sDist = 60 + Math.pow(sP, 2.2) * 880;
 
     const px = cx + Math.cos(sAngle) * sDist;
@@ -1661,7 +1517,7 @@ function renderHyperdrive(
     const spinDir = i % 2 === 0 ? 1 : -1;
     const chipScale = 0.85 + hash(i, 606) * 0.28;
 
-    const rawP = timeSec * speed - delay;
+    const rawP = tSec * speed - delay;
     if (rawP < 0) continue;
 
     const p = rawP % 1;
@@ -1748,12 +1604,12 @@ function renderHyperdrive(
   }
 
   // 8. Center Hub (Entrance transition over 0.7s, count-up over 1.2s matching HyperdriveCard.tsx)
-  const hubP = Math.min(1, timeSec / 0.7);
-  const easeHub = 1 - Math.pow(1 - hubP, 3);
+  const hubP = Math.min(1, tSec / 0.7);
+  const easeHub = cubicBezierEase(hubP, 0.16, 1, 0.3, 1);
   const hubScale = 0.8 + 0.2 * easeHub;
   const hubOpacity = easeHub;
 
-  const countP = Math.min(1, timeSec / 2.2);
+  const countP = Math.min(1, tSec / 2.2);
   const easeCount = easeOutCount(countP);
   const curStars = Math.round(data.stars * easeCount);
   const countStr = curStars.toLocaleString();
@@ -1801,7 +1657,11 @@ function renderHyperdrive(
     ctx.font = `bold 60px 'DM Sans', sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText((data.repo ? data.repo.charAt(0).toUpperCase() : '★'), cx, avatarCenterY);
+    if (data.repo) {
+      ctx.fillText(data.repo.charAt(0).toUpperCase(), cx, avatarCenterY);
+    } else {
+      drawStar(ctx, cx, avatarCenterY, 30);
+    }
   }
   ctx.restore();
 
@@ -1817,6 +1677,7 @@ function renderHyperdrive(
   const repoFullName = data.owner ? `${data.owner}/${data.repo}` : data.repo;
   ctx.save();
   ctx.font = `800 46px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-1.15px';
   ctx.fillStyle = isDark ? '#F5EDE7' : '#0F0E10';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1826,8 +1687,10 @@ function renderHyperdrive(
   // 3. Star count row: Star (76px) + Number (100px) + "stars" (28px) at Y = 576
   ctx.save();
   ctx.font = `900 100px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-4px';
   const countW = ctx.measureText(countStr).width;
   ctx.font = `500 28px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0.28px';
   const labelW = ctx.measureText('stars').width;
 
   const starSz = 76;
@@ -1837,10 +1700,11 @@ function renderHyperdrive(
   const rowCenterY = 576;
 
   // Star icon
-  drawStar(ctx, startX + starSz / 2, rowCenterY - 4, starSz / 2, '#FACC15', '#EAB308', 1.5);
+  drawStar(ctx, startX + starSz / 2, rowCenterY - 4, starSz / 2);
 
   // Count
   ctx.font = `900 100px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-4px';
   ctx.fillStyle = isDark ? '#F5EDE7' : '#0F0E10';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -1848,6 +1712,7 @@ function renderHyperdrive(
 
   // "stars" label
   ctx.font = `500 28px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0.28px';
   ctx.fillStyle = isDark ? '#A1958D' : '#64748B';
   ctx.fillText('stars', startX + starSz + gap + countW + gap, rowCenterY + 30);
   ctx.restore();
@@ -1859,7 +1724,7 @@ function renderBlackhole(
   ctx: CanvasRenderingContext2D,
   data: TemplateData,
   theme: 'dark' | 'light',
-  progress: number,
+  tSec: number,
   assets: PreloadedAssets
 ) {
   const isDark = theme === 'dark';
@@ -1879,11 +1744,10 @@ function renderBlackhole(
   ctx.fillRect(0, 0, 1600, 900);
 
   // Radial ambient background glow (Matching DOM 68% circle at 50% 50% spanning out to corners at 920px)
-  const glowGrad = ctx.createRadialGradient(800, 450, 0, 800, 450, 920);
-  glowGrad.addColorStop(0, isDark ? 'rgba(234, 179, 8, 0.38)' : 'rgba(250, 204, 21, 0.42)');
-  glowGrad.addColorStop(0.38, isDark ? 'rgba(168, 85, 247, 0.24)' : 'rgba(221, 214, 254, 0.28)');
-  glowGrad.addColorStop(0.68, isDark ? 'rgba(168, 85, 247, 0.10)' : 'rgba(221, 214, 254, 0.12)');
-  glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  const glowGrad = ctx.createRadialGradient(800, 450, 0, 800, 450, Math.hypot(800, 450));
+  glowGrad.addColorStop(0, isDark ? 'rgba(234, 179, 8, 0.18)' : 'rgba(250, 204, 21, 0.22)');
+  glowGrad.addColorStop(0.38, isDark ? 'rgba(168, 85, 247, 0.10)' : 'rgba(221, 214, 254, 0.15)');
+  glowGrad.addColorStop(0.68, 'transparent');
   ctx.fillStyle = glowGrad;
   ctx.fillRect(0, 0, 1600, 900);
 
@@ -1944,7 +1808,7 @@ function renderBlackhole(
 
     armList.forEach(({ user, idx }, itemIdx) => {
       const localOffset = itemIdx / armCount;
-      const p = (localOffset + progress) % 1;
+      const p = (localOffset + tSec / getDefaultDurationForTemplate('blackhole')) % 1;
       const currentP = 1 - p;
 
       const r = R_START * currentP + R_END * (1 - currentP);
@@ -2005,7 +1869,6 @@ function renderBlackhole(
   });
 
   // 4. Render Frameless Center Hub (Matching Revolve Editorial standard)
-  const tSec = progress * 16.0;
   const numEase = easeOutCount(Math.min(1.0, tSec / 2.60));
   const countVal = Math.round(data.stars * numEase);
   const countStr = countVal.toLocaleString();
@@ -2019,17 +1882,6 @@ function renderBlackhole(
   const avatarCenterY = avatarTop + avatarSz / 2;
   const avatarR = 36;
 
-  // Center purple & golden radial halo (Wide spread)
-  ctx.save();
-  const centerHalo = ctx.createRadialGradient(cx, 450, 0, cx, 450, 480);
-  centerHalo.addColorStop(0, isDark ? 'rgba(234, 179, 8, 0.45)' : 'rgba(250, 204, 21, 0.40)');
-  centerHalo.addColorStop(0.35, isDark ? 'rgba(168, 85, 247, 0.26)' : 'rgba(192, 132, 252, 0.22)');
-  centerHalo.addColorStop(0.70, isDark ? 'rgba(168, 85, 247, 0.10)' : 'rgba(192, 132, 252, 0.08)');
-  centerHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = centerHalo;
-  ctx.fillRect(cx - 480, 450 - 480, 960, 960);
-  ctx.restore();
-
   // Match BlackholeCard's 250ms delayed, 1.4s center hub entrance.
   const hubProgress = Math.max(0, Math.min(1, (tSec - 0.25) / 1.4));
   const hubEase = cubicBezierEase(hubProgress, 0.16, 1, 0.3, 1);
@@ -2042,7 +1894,7 @@ function renderBlackhole(
 
   // Owner Avatar Golden Glow Shadow
   ctx.save();
-  ctx.shadowColor = isDark ? 'rgba(234, 179, 8, 0.55)' : 'rgba(234, 179, 8, 0.38)';
+  ctx.shadowColor = isDark ? 'rgba(234, 179, 8, 0.55)' : 'rgba(234, 179, 8, 0.18)';
   ctx.shadowBlur = 60;
   drawRoundedRect(ctx, cx - avatarSz / 2, avatarTop, avatarSz, avatarSz, avatarR);
   ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.09)' : '#FFFFFF';
@@ -2068,7 +1920,11 @@ function renderBlackhole(
     ctx.font = `bold 60px 'DM Sans', sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText((data.repo ? data.repo.charAt(0).toUpperCase() : '★'), cx, avatarCenterY);
+    if (data.repo) {
+      ctx.fillText(data.repo.charAt(0).toUpperCase(), cx, avatarCenterY);
+    } else {
+      drawStar(ctx, cx, avatarCenterY, 30);
+    }
   }
   ctx.restore();
 
@@ -2083,6 +1939,7 @@ function renderBlackhole(
   // Repo Full Name
   ctx.save();
   ctx.font = `800 46px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-1.15px';
   ctx.fillStyle = titleColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -2092,8 +1949,10 @@ function renderBlackhole(
   // Star Count Row
   ctx.save();
   ctx.font = `900 100px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-4px';
   const countW = ctx.measureText(countStr).width;
   ctx.font = `500 28px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0.28px';
   const labelW = ctx.measureText('stars').width;
 
   const starSz = 76;
@@ -2102,20 +1961,30 @@ function renderBlackhole(
   const startX = cx - totalW / 2;
   const rowCenterY = 576;
 
-  drawStar(ctx, startX + starSz / 2, rowCenterY - 4, starSz / 2, '#FACC15', '#EAB308', 1.1);
+  drawStar(ctx, startX + starSz / 2, rowCenterY - 4, starSz / 2);
 
   ctx.font = `900 100px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '-4px';
   ctx.fillStyle = titleColor;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(countStr, startX + starSz + gap, rowCenterY + 34);
 
   ctx.font = `500 28px 'DM Sans', sans-serif`;
+  ctx.letterSpacing = '0.28px';
   ctx.fillStyle = subColor;
   ctx.fillText('stars', startX + starSz + gap + countW + gap, rowCenterY + 30);
   ctx.restore();
   ctx.restore();
 }
+
+const extraHelpers: ExtraRendererHelpers = {
+  easeOut,
+  ellipsize,
+  drawStar,
+  drawRoundedRect,
+  drawCircularAvatar,
+};
 
 // Main rendering dispatcher
 export function renderTemplateFrame(
@@ -2123,25 +1992,33 @@ export function renderTemplateFrame(
   template: TemplateType,
   data: TemplateData,
   theme: 'dark' | 'light',
-  progress: number,
+  tSec: number,
   assets: PreloadedAssets
 ) {
+  ctx.save();
+  ctx.setTransform(ctx.canvas.width / 1600, 0, 0, ctx.canvas.height / 900, 0, 0);
   if (template === 'milestone') {
-    renderCounter(ctx, data, theme, progress, assets);
+    renderCounter(ctx, data, theme, tSec, assets);
   } else if (template === 'infinity') {
-    renderTicker(ctx, data, theme, progress, assets);
+    renderTicker(ctx, data, theme, tSec, assets);
   } else if (template === 'revolve') {
-    renderRevolve(ctx, data, theme, progress, assets);
+    renderRevolve(ctx, data, theme, tSec, assets);
   } else if (template === 'orbit') {
-    renderOrbit(ctx, data, theme, progress, assets);
+    renderOrbit(ctx, data, theme, tSec, assets);
   } else if (template === 'constellation') {
-    renderConstellation(ctx, data, theme, progress, assets);
+    renderConstellation(ctx, data, theme, tSec, assets, extraHelpers);
   } else if (template === 'spotlight') {
-    renderSpotlight(ctx, data, theme, progress, assets);
+    renderSpotlight(ctx, data, theme, tSec, assets);
   } else if (template === 'hyperdrive') {
-    renderHyperdrive(ctx, data, theme, progress, assets);
+    renderHyperdrive(ctx, data, theme, tSec, assets);
   } else if (template === 'blackhole') {
-    renderBlackhole(ctx, data, theme, progress, assets);
+    renderBlackhole(ctx, data, theme, tSec, assets);
+  } else if (template === 'dither') {
+    renderDither(ctx, data, theme, tSec, assets, extraHelpers);
+  } else if (template === 'cascade') {
+    renderCascade(ctx, data, theme, tSec, assets, extraHelpers);
+  } else if (template === 'confetti') {
+    renderConfetti(ctx, data, theme, tSec, assets, extraHelpers);
   }
+  ctx.restore();
 }
-

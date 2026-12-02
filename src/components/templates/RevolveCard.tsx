@@ -1,3 +1,4 @@
+import { StarIcon } from "../StarIcon";
 import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import type { TemplateCardProps } from './types';
@@ -5,14 +6,6 @@ import sampleStargazers from '../../data/sampleStargazers.json';
 import { AnimatedNumber } from './AnimatedNumber';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-const YellowStar: React.FC<{ size?: number }> = ({ size = 48 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24"
-    fill="#FACC15" stroke="#EAB308" strokeWidth="1.1" aria-hidden="true"
-    style={{ flexShrink: 0 }}>
-    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-  </svg>
-);
 
 // Ring definitions — chipSize ascends outward, inner ring boosted
 // [count, radius, chipSize, durationSec, clockwise, offsetDeg]
@@ -290,7 +283,7 @@ export const RevolveCard: React.FC<TemplateCardProps> = ({
                 />
               ) : (
                 <span style={{ fontSize: 60, fontWeight: 800, color: titleColor }}>
-                  {data.repo ? data.repo.charAt(0).toUpperCase() : '★'}
+                  {data.repo ? data.repo.charAt(0).toUpperCase() : <StarIcon size={60} />}
                 </span>
               )}
             </div>
@@ -309,7 +302,7 @@ export const RevolveCard: React.FC<TemplateCardProps> = ({
 
             {/* Star count */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <YellowStar size={76} />
+              <StarIcon size={76} />
               <span style={{
                 fontSize: 100,
                 fontWeight: 900,

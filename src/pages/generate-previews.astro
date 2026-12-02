@@ -1,4 +1,5 @@
 ---
+import "../styles/globals.css";
 // Preview Video & Image Generator Page
 ---
 
@@ -15,10 +16,13 @@
 
     <script>
       import { templatesData, initialSampleData } from '../data/templates';
-      import { exportTemplateToImage, exportTemplateToVideo, getDefaultDurationForTemplate } from '../lib/videoExporter';
-      import type { TemplateType } from '../lib/canvasRenderer';
+      import { exportTemplateToImage, exportTemplateToVideo } from '../lib/videoExporter';
+      import { getDefaultDurationForTemplate, type TemplateType } from '../lib/canvasRenderer';
 
       const previewThemes: Record<TemplateType, 'dark' | 'light'> = {
+        dither: 'dark',
+        cascade: 'dark',
+        confetti: 'light',
         blackhole: 'dark',
         revolve: 'light',
         spotlight: 'dark',
@@ -71,7 +75,6 @@
               data: initialSampleData,
               theme,
               durationSeconds: duration,
-              fps: 30,
               width: 1600,
               height: 900,
               onProgress: (p, text) => {

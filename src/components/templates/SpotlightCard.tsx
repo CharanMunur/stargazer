@@ -1,6 +1,6 @@
+import { StarIcon } from "../StarIcon";
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Star } from '@keyline-icons/react/fill';
 import type { TemplateCardProps } from './types';
 import sampleStargazers from '@/data/sampleStargazers.json';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -88,7 +88,7 @@ export const SpotlightCard: React.FC<TemplateCardProps> = ({
             transition={{ duration: 0.5, delay: animated ? 0.35 : 0 }}
             className="flex items-center justify-center gap-5 pt-2"
           >
-            <Star className="w-20 h-20 fill-amber-400 text-amber-400 stroke-amber-400 shrink-0" />
+            <StarIcon className="w-20 h-20 shrink-0" />
             <span className="text-[120px] font-bold tracking-tight leading-none" style={{ color: titleColor }}>
               <AnimatedNumber value={data.stars} animated={animated} duration={1200} />
             </span>

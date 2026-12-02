@@ -3,6 +3,8 @@ import type { TemplateData } from '../components/templates/types';
 import {
   preloadTemplateAssets,
   renderTemplateFrame,
+  getDefaultDurationForTemplate,
+  TEMPLATE_FPS,
   type TemplateType,
   type PreloadedAssets,
 } from './canvasRenderer';
@@ -11,6 +13,7 @@ export interface VideoExportOptions {
   template: TemplateType;
   data: TemplateData;
   theme: 'dark' | 'light';
+  assets?: PreloadedAssets;
   durationSeconds?: number;
   fps?: number;
   width?: number;
@@ -24,14 +27,8 @@ export interface VideoExportResult {
   mimeType: string;
 }
 
-async function waitForFonts(): Promise<void> {
-  if (typeof document !== 'undefined' && 'fonts' in document) {
-    await document.fonts.ready;
-  }
-}
-
 // Find a supported WebCodecs encoder configuration
-async function getSupportedEncoderConfig(width: number, height: number, bitrate: number) {
+async function getSupportedEncoderConfig(width: number, height: number, bitrate: number, fps: number) {
   if (typeof window === 'undefined' || typeof (window as any).VideoEncoder === 'undefined') {
     return null;
   }
@@ -51,6 +48,7 @@ async function getSupportedEncoderConfig(width: number, height: number, bitrate:
         width,
         height,
         bitrate,
+        framerate: fps,
       };
       const res = await (window as any).VideoEncoder.isConfigSupported(testConfig);
       if (res && res.supported) {
@@ -67,29 +65,6 @@ async function getSupportedEncoderConfig(width: number, height: number, bitrate:
   return null;
 }
 
-export function getDefaultDurationForTemplate(template: TemplateType): number {
-  switch (template) {
-    case 'infinity':
-      return 8.0;
-    case 'orbit':
-      return 8.0;
-    case 'constellation':
-      return 8.0;
-    case 'hyperdrive':
-      return 8.0;
-    case 'revolve':
-      return 8.0;
-    case 'spotlight':
-      return 8.0;
-    case 'blackhole':
-      return 16.0;
-    case 'milestone':
-      return 8.0;
-    default:
-      return 8.0;
-  }
-}
-
 export async function exportTemplateToVideo(
   options: VideoExportOptions
 ): Promise<VideoExportResult> {
@@ -98,15 +73,14 @@ export async function exportTemplateToVideo(
     data,
     theme,
     durationSeconds = getDefaultDurationForTemplate(options.template),
-    fps = 30,
+    fps = TEMPLATE_FPS,
     width = 1600,
     height = 900,
     onProgress = () => {},
   } = options;
 
   onProgress(0.05, 'Preloading assets...');
-  await waitForFonts();
-  const assets: PreloadedAssets = await preloadTemplateAssets(template, data, theme);
+  const assets = options.assets ?? await preloadTemplateAssets(template, data, theme);
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -121,14 +95,16 @@ export async function exportTemplateToVideo(
   // -------------------------------------------------------------
   // Strategy 1: WebCodecs + mp4-muxer (hardware/software fast encoding)
   // -------------------------------------------------------------
-  const encoderSupport = await getSupportedEncoderConfig(width, height, 6_000_000);
+  const encoderSupport = await getSupportedEncoderConfig(width, height, 8_000_000, fps);
   if (encoderSupport) {
+    let videoEncoder: VideoEncoder | undefined;
     try {
       onProgress(0.1, 'Configuring MP4 encoder...');
       const muxer = new Muxer({
         target: new ArrayBufferTarget(),
         video: {
           codec: encoderSupport.muxerCodec,
+          frameRate: fps,
           width,
           height,
         },
@@ -147,7 +123,7 @@ export async function exportTemplateToVideo(
       const VideoEncoderClass = (window as any).VideoEncoder;
       const VideoFrameClass = (window as any).VideoFrame;
 
-      const videoEncoder = new VideoEncoderClass({
+      videoEncoder = new VideoEncoderClass({
         output: (chunk: any, meta: any) => {
           muxer.addVideoChunk(chunk, meta);
           encodedFrames++;
@@ -164,13 +140,14 @@ export async function exportTemplateToVideo(
         },
       });
 
+      if (!videoEncoder) throw new Error('Could not initialize the video encoder.');
       videoEncoder.configure(encoderSupport.config);
 
       for (let i = 0; i < totalFrames; i++) {
         if (encoderError) throw encoderError;
 
-        const progress = i / (totalFrames - 1);
-        renderTemplateFrame(ctx, template, data, theme, progress, assets);
+        if (videoEncoder.encodeQueueSize >= 12) await videoEncoder.flush();
+        renderTemplateFrame(ctx, template, data, theme, i / fps, assets);
 
         const timestampMicros = Math.round(i * (1_000_000 / fps));
         const frame = new VideoFrameClass(canvas, {
@@ -178,8 +155,11 @@ export async function exportTemplateToVideo(
           duration: Math.round(1_000_000 / fps),
         });
 
-        videoEncoder.encode(frame, { keyFrame: i % fps === 0 });
-        frame.close();
+        try {
+          videoEncoder.encode(frame, { keyFrame: i % fps === 0 });
+        } finally {
+          frame.close();
+        }
 
         if (i % 6 === 0 || i === totalFrames - 1) {
           reportWebCodecsProgress(
@@ -208,6 +188,8 @@ export async function exportTemplateToVideo(
       };
     } catch (err) {
       console.warn('WebCodecs encoding error, falling back to MediaRecorder:', err);
+    } finally {
+      if (videoEncoder && videoEncoder.state !== 'closed') videoEncoder.close();
     }
   }
 
@@ -271,7 +253,8 @@ export async function exportTemplateToVideo(
       const progress = Math.min(1, elapsed / durationMs);
 
       // Actively draw frame to canvas so captureStream generates frames
-      renderTemplateFrame(ctx, template, data, theme, progress, assets);
+      if (recorder.state !== 'recording') return;
+      renderTemplateFrame(ctx, template, data, theme, Math.min(elapsed / 1000, durationSeconds), assets);
 
       onProgress(
         0.1 + progress * 0.85,
@@ -286,7 +269,7 @@ export async function exportTemplateToVideo(
     };
 
     requestAnimationFrame(tick);
-  });
+  }).finally(() => stream.getTracks().forEach((track: MediaStreamTrack) => track.stop()));
 }
 
 export interface ImageExportOptions {
@@ -308,7 +291,6 @@ export async function exportTemplateToImage(
     height = 900,
   } = options;
 
-  await waitForFonts();
   const assets: PreloadedAssets = await preloadTemplateAssets(template, data, theme);
 
   const canvas = document.createElement('canvas');
@@ -319,8 +301,7 @@ export async function exportTemplateToImage(
     throw new Error('Could not create 2D canvas context for image export.');
   }
 
-  // Render the final completed frame (progress = 1.0)
-  renderTemplateFrame(ctx, template, data, theme, 1.0, assets);
+  renderTemplateFrame(ctx, template, data, theme, getDefaultDurationForTemplate(template), assets);
 
   return canvas.toDataURL('image/png');
 }

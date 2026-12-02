@@ -10,7 +10,10 @@ export interface TemplateMeta {
     | 'orbit'
     | 'constellation'
     | 'hyperdrive'
-    | 'blackhole';
+    | 'blackhole'
+    | 'dither'
+    | 'cascade'
+    | 'confetti';
   name: string;
   isNew?: boolean;
   /** Whether this template supports static PNG export (false = animation-only, MP4 only) */
@@ -22,6 +25,30 @@ export interface TemplateMeta {
 }
 
 export const templatesData: readonly TemplateMeta[] = [
+  {
+    id: 'dither',
+    name: 'Dither',
+    isNew: true,
+    hasImage: true,
+    by: 'CharanMunur',
+    url: 'https://charanmunur.in',
+  },
+  {
+    id: 'cascade',
+    name: 'Cascade',
+    isNew: true,
+    hasImage: true,
+    by: 'CharanMunur',
+    url: 'https://charanmunur.in',
+  },
+  {
+    id: 'confetti',
+    name: 'Confetti',
+    isNew: true,
+    hasImage: false,
+    by: 'CharanMunur',
+    url: 'https://charanmunur.in',
+  },
   {
     id: 'blackhole',
     name: 'Blackhole',
